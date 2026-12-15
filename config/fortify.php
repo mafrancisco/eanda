@@ -45,7 +45,7 @@ return [
     |
     */
 
-    'username' => 'email',
+    'username' => 'username',
 
     'email' => 'email',
 
@@ -115,7 +115,9 @@ return [
     */
 
     'limiters' => [
-        'login' => 'login',
+        // null: Fortify's pipeline throttle (5 attempts per minute per username and IP)
+        // fires the Lockout event, which is written to login history.
+        'login' => null,
         'two-factor' => 'two-factor',
     ],
 
@@ -144,7 +146,6 @@ return [
     */
 
     'features' => [
-        Features::resetPasswords(),
         Features::twoFactorAuthentication([
             'confirm' => true,
             'confirmPassword' => true,

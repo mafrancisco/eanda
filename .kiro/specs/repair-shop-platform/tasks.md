@@ -17,25 +17,25 @@ Legend: `[ ]` open, `[x]` done. Requirement IDs refer to `requirements.md`. Each
 
 ## Phase 2: Core foundation (R1, R2, R3, R15, R16, R17)
 
-- [ ] 2.1 Switch to an LTS Node, `git init`, `.gitignore`, `.editorconfig`
-- [ ] 2.2 Install Laravel 13 with Vue/Inertia starter kit, TypeScript, Tailwind 4, Lucide
-- [ ] 2.3 Configure MySQL (dev and test databases), `.env.example`, utf8mb4
-- [ ] 2.4 Install Pest, Larastan, Pint, ESLint, vue-tsc, CI workflow
-- [ ] 2.5 Install Spatie Permission, Sanctum. Verify each package on Laravel 13 and PHP 8.5
-- [ ] 2.6 Migrations: organizations, branches, settings, users changes, branch_user, document_sequences, login_histories, audit_logs, permission tables
-- [ ] 2.7 Append-only triggers and hash-chain `AuditLogger` plus `audit:verify`
-- [ ] 2.8 `BelongsToOrganization`, `BelongsToBranch` scopes, `BranchContext`, `SetCurrentBranch` middleware
-- [ ] 2.9 Username login, throttling, inactive-user block, session timeout, login history, forced password change
-- [ ] 2.10 Roles and permissions seeder (matrix from docs/03), policies
-- [ ] 2.11 Organization profile and settings UI (logo upload, receipt, tax, discount, hours), `Settings` service
-- [ ] 2.12 Branch CRUD, activation rules, branch settings
-- [ ] 2.13 User management: CRUD, activate, deactivate, reset password, branch assignment
-- [ ] 2.14 Roles and permission editor
-- [ ] 2.15 Audit trail and login history viewers
-- [ ] 2.16 App shell: sidebar from permissions, branch switcher, dark mode, toasts, confirm dialog, DataTable, empty and loading states
-- [ ] 2.17 Foundation demo seeder (organization, 3 branches, users per role)
-- [ ] 2.18 Tests: auth, throttling, permissions per role, branch isolation, audit chain, settings snapshot basics
-- [ ] 2.19 Phase 2 report
+- [x] 2.1 Switch to an LTS Node, `git init`, `.gitignore`, `.editorconfig`
+- [x] 2.2 Install Laravel 13 with Vue/Inertia starter kit, TypeScript, Tailwind 4, Lucide
+- [x] 2.3 Configure MySQL (dev and test databases), `.env.example`, utf8mb4
+- [x] 2.4 Install Pest, Larastan, Pint, ESLint, vue-tsc, CI workflow
+- [x] 2.5 Install Spatie Permission, Sanctum. Verify each package on Laravel 13 and PHP 8.5
+- [x] 2.6 Migrations: organizations, branches, settings, users changes, branch_user, document_sequences, login_histories, audit_logs, permission tables
+- [x] 2.7 Append-only triggers and hash-chain `AuditLogger` plus `audit:verify`
+- [x] 2.8 `BelongsToOrganization`, `BelongsToBranch` scopes, `BranchContext`, `SetCurrentBranch` middleware
+- [x] 2.9 Username login, throttling, inactive-user block, session timeout, login history, forced password change
+- [x] 2.10 Roles and permissions seeder (matrix from docs/03), policies
+- [x] 2.11 Organization profile and settings UI (logo upload, receipt, tax, discount, hours), `Settings` service
+- [x] 2.12 Branch CRUD, activation rules, branch settings
+- [x] 2.13 User management: CRUD, activate, deactivate, reset password, branch assignment
+- [x] 2.14 Roles and permission editor
+- [x] 2.15 Audit trail and login history viewers
+- [x] 2.16 App shell: sidebar from permissions, branch switcher, dark mode, toasts, confirm dialog, DataTable, empty and loading states
+- [x] 2.17 Foundation demo seeder (organization, 3 branches, users per role)
+- [x] 2.18 Tests: auth, throttling, permissions per role, branch isolation, audit chain, settings snapshot basics
+- [x] 2.19 Phase 2 report
 
 ## Phase 3: Core business operations (R4, R5, R6, R11)
 

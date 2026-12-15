@@ -1,0 +1,70 @@
+import {
+    Building2,
+    History,
+    KeyRound,
+    LayoutGrid,
+    ScrollText,
+    Settings2,
+    Users,
+} from '@lucide/vue';
+import { dashboard } from '@/routes';
+import { index as auditIndex } from '@/routes/admin/audit';
+import { index as branchesIndex } from '@/routes/admin/branches';
+import { index as loginHistoryIndex } from '@/routes/admin/login-history';
+import { index as rolesIndex } from '@/routes/admin/roles';
+import { edit as settingsEdit } from '@/routes/admin/settings';
+import { index as usersIndex } from '@/routes/admin/users';
+import type { NavGroup } from '@/types';
+
+/**
+ * Sidebar menu. Add entries only for modules that are implemented.
+ * `permission` hides items in the UI; the server enforces access.
+ */
+export const navigation: NavGroup[] = [
+    {
+        title: 'Overview',
+        items: [{ title: 'Dashboard', href: dashboard(), icon: LayoutGrid }],
+    },
+    {
+        title: 'Administration',
+        items: [
+            {
+                title: 'Branches',
+                href: branchesIndex(),
+                icon: Building2,
+                permission: 'branches.view',
+            },
+            {
+                title: 'Users & Staff',
+                href: usersIndex(),
+                icon: Users,
+                permission: 'users.view',
+            },
+            {
+                title: 'Roles & Permissions',
+                href: rolesIndex(),
+                icon: KeyRound,
+                permission: 'roles.manage',
+            },
+            {
+                title: 'Audit Trail',
+                href: auditIndex(),
+                icon: ScrollText,
+                permission: 'audit.view',
+            },
+            {
+                title: 'Login History',
+                href: loginHistoryIndex(),
+                icon: History,
+                permission: 'login-history.view',
+            },
+            {
+                title: 'Settings',
+                href: settingsEdit('business'),
+                activePrefix: '/admin/settings',
+                icon: Settings2,
+                permission: 'organization.manage',
+            },
+        ],
+    },
+];

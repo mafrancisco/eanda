@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Models\Branch;
+use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -12,23 +14,20 @@ use Illuminate\Support\Str;
  */
 class UserFactory extends Factory
 {
-    /**
-     * The current password being used by the factory.
-     */
     protected static ?string $password;
 
-    /**
-     * Define the model's default state.
-     *
-     * @return array<string, mixed>
-     */
     public function definition(): array
     {
         return [
+            'organization_id' => Organization::factory(),
             'name' => fake()->name(),
+            'username' => Str::lower(fake()->unique()->userName()).fake()->numberBetween(1, 999),
             'email' => fake()->unique()->safeEmail(),
+            'phone' => '09'.fake()->numerify('#########'),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
+            'is_active' => true,
+            'must_change_password' => false,
             'remember_token' => Str::random(10),
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
@@ -36,19 +35,25 @@ class UserFactory extends Factory
         ];
     }
 
-    /**
-     * Indicate that the model's email address should be unverified.
-     */
-    public function unverified(): static
+    public function inactive(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
-        ]);
+        return $this->state(fn () => ['is_active' => false]);
     }
 
-    /**
-     * Indicate that the model has two-factor authentication configured.
-     */
+    /** Assign the user to a branch (primary) and optionally a role. */
+    public function forBranch(Branch $branch, ?string $role = null): static
+    {
+        return $this->state(fn () => [
+            'organization_id' => $branch->organization_id,
+            'default_branch_id' => $branch->id,
+        ])->afterCreating(function (User $user) use ($branch, $role) {
+            $user->branches()->attach($branch->id, ['is_primary' => true]);
+            if ($role) {
+                $user->assignRole($role);
+            }
+        });
+    }
+
     public function withTwoFactor(): static
     {
         return $this->state(fn (array $attributes) => [

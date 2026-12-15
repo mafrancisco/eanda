@@ -1,5 +1,11 @@
 import type { Directive } from 'vue';
+import type {
+    BranchContext,
+    Organization,
+    TemporaryPassword,
+} from '@/types/app';
 import type { Auth } from '@/types/auth';
+import type { FlashToast } from '@/types/ui';
 
 // Extend ImportMeta interface for Vite...
 declare module 'vite/client' {
@@ -16,9 +22,15 @@ declare module 'vite/client' {
 
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
+        flashDataType: {
+            toast?: FlashToast;
+            temporaryPassword?: TemporaryPassword;
+        };
         sharedPageProps: {
             name: string;
             auth: Auth;
+            organization: Organization | null;
+            branchContext: BranchContext | null;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

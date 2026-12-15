@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import {
     SidebarGroup,
     SidebarGroupLabel,
@@ -8,23 +9,38 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
-import type { NavItem } from '@/types';
+import { usePermissions } from '@/composables/usePermissions';
+import type { NavGroup } from '@/types';
 
-defineProps<{
-    items: NavItem[];
-}>();
+const props = defineProps<{ groups: NavGroup[] }>();
 
-const { isCurrentUrl } = useCurrentUrl();
+const { isCurrentOrParentUrl } = useCurrentUrl();
+const { can } = usePermissions();
+
+const visibleGroups = computed(() =>
+    props.groups
+        .map((group) => ({
+            ...group,
+            items: group.items.filter((item) => can(item.permission)),
+        }))
+        .filter((group) => group.items.length > 0),
+);
 </script>
 
 <template>
-    <SidebarGroup class="px-2 py-0">
-        <SidebarGroupLabel>Platform</SidebarGroupLabel>
+    <SidebarGroup
+        v-for="group in visibleGroups"
+        :key="group.title"
+        class="px-2 py-0"
+    >
+        <SidebarGroupLabel>{{ group.title }}</SidebarGroupLabel>
         <SidebarMenu>
-            <SidebarMenuItem v-for="item in items" :key="item.title">
+            <SidebarMenuItem v-for="item in group.items" :key="item.title">
                 <SidebarMenuButton
                     as-child
-                    :is-active="isCurrentUrl(item.href)"
+                    :is-active="
+                        isCurrentOrParentUrl(item.activePrefix ?? item.href)
+                    "
                     :tooltip="item.title"
                 >
                     <Link :href="item.href">

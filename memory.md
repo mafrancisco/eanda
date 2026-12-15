@@ -51,14 +51,13 @@ Laravel 13 (PHP 8.5 local, needs 8.3+), Vue 3 + TypeScript, Inertia 3, Tailwind 
 | Date      | Phase              | Status         | Notes                                            |
 | --------- | ------------------ | -------------- | ------------------------------------------------ |
 | session 1 | Phase 1 planning   | DONE, approved | 8 deliverables written (docs/ and .kiro/specs/). |
-| session 1 | Phase 2 foundation | STARTING       | See next steps.                                  |
+| session 2 | Phase 2 foundation | DONE           | 98 tests pass. Pint, Larastan, vp check, vue-tsc, build all clean. |
+| session 2 | Phase 3 core ops   | NEXT           | Start at tasks.md 3.1.                           |
 
-## Next steps (Phase 2, see tasks.md 2.1 onward)
+## Next steps (Phase 3, see tasks.md 3.1 onward)
 
-1. Install Node LTS, `git init`, scaffold Laravel 13 with Vue starter kit in this directory (docs/ and .kiro/ must be preserved).
-2. Create MySQL dev and test databases, configure `.env`.
-3. Install Pest, Spatie Permission, Sanctum, Larastan, Pint.
-4. Foundation migrations, audit/triggers, scopes, auth, roles, settings, branches, users, UI shell, tests.
+1. Customers, devices, catalog, services, repair tables and `DocumentNumberService` (3.1, 3.2).
+2. Note: frontend checks use `npm run check` (vite-plus), not ESLint. Use `export PATH="/opt/homebrew/opt/node@24/bin:$PATH"`.
 
 ## Open items / blockers
 

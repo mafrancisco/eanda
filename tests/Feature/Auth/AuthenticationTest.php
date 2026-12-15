@@ -1,92 +1,101 @@
 <?php
 
-namespace Tests\Feature\Auth;
-
+use App\Enums\LoginStatus;
+use App\Models\LoginHistory;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Fortify\Features;
-use Tests\TestCase;
 
-class AuthenticationTest extends TestCase
-{
-    use RefreshDatabase;
+beforeEach(function () {
+    $this->s = scenario();
+});
 
-    public function test_login_screen_can_be_rendered()
-    {
-        $response = $this->get(route('login'));
+it('renders the login screen', function () {
+    $this->get(route('login'))->assertOk();
+});
 
-        $response->assertOk();
+it('signs in with username and password and records the login', function () {
+    $user = $this->s->cashierA;
+
+    $this->post(route('login.store'), ['username' => $user->username, 'password' => 'password'])
+        ->assertRedirect(route('dashboard', absolute: false));
+
+    $this->assertAuthenticatedAs($user);
+    expect(LoginHistory::withoutGlobalScopes()->where('user_id', $user->id)->value('status'))->toBe(LoginStatus::Success)
+        ->and($user->fresh()->last_login_at)->not->toBeNull();
+});
+
+it('accepts the username in any letter case', function () {
+    $this->post(route('login.store'), ['username' => strtoupper($this->s->cashierA->username), 'password' => 'password']);
+
+    $this->assertAuthenticatedAs($this->s->cashierA);
+});
+
+it('rejects a wrong password and records the failure', function () {
+    $this->post(route('login.store'), ['username' => $this->s->cashierA->username, 'password' => 'wrong'])
+        ->assertSessionHasErrors('username');
+
+    $this->assertGuest();
+    expect(LoginHistory::withoutGlobalScopes()->where('user_id', $this->s->cashierA->id)->value('status'))->toBe(LoginStatus::Failed);
+});
+
+it('blocks inactive accounts with a neutral message', function () {
+    $user = User::factory()->inactive()->forBranch($this->s->a, 'Cashier')->create();
+
+    $this->post(route('login.store'), ['username' => $user->username, 'password' => 'password'])
+        ->assertSessionHasErrors(['username' => trans('auth.failed')]);
+
+    $this->assertGuest();
+    expect(LoginHistory::withoutGlobalScopes()->where('user_id', $user->id)->value('status'))->toBe(LoginStatus::Inactive);
+});
+
+it('blocks accounts without any branch assignment', function () {
+    $user = User::factory()->create(['organization_id' => $this->s->organization->id]);
+    $user->assignRole('Cashier');
+
+    $this->post(route('login.store'), ['username' => $user->username, 'password' => 'password']);
+
+    $this->assertGuest();
+    expect(LoginHistory::withoutGlobalScopes()->where('user_id', $user->id)->value('status'))->toBe(LoginStatus::NoBranch);
+});
+
+it('throttles after five failed attempts', function () {
+    $username = $this->s->cashierA->username;
+
+    foreach (range(1, 5) as $ignored) {
+        $this->post(route('login.store'), ['username' => $username, 'password' => 'wrong']);
     }
 
-    public function test_users_can_authenticate_using_the_login_screen()
-    {
-        $user = User::factory()->create();
+    $this->post(route('login.store'), ['username' => $username, 'password' => 'password'])
+        ->assertSessionHasErrors('username');
+    expect(session('errors')->first('username'))->toStartWith('Too many login attempts');
+    $this->assertGuest();
+    expect(LoginHistory::withoutGlobalScopes()->where('status', LoginStatus::LockedOut)->exists())->toBeTrue();
+    RateLimiter::clear(strtolower($username).'|127.0.0.1');
+});
 
-        $response = $this->post(route('login.store'), [
-            'email' => $user->email,
-            'password' => 'password',
-        ]);
+it('redirects two-factor users to the challenge', function () {
+    $user = User::factory()->withTwoFactor()->forBranch($this->s->a, 'Cashier')->create();
 
-        $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
-    }
+    $this->post(route('login.store'), ['username' => $user->username, 'password' => 'password'])
+        ->assertRedirect(route('two-factor.login'));
 
-    public function test_users_with_two_factor_enabled_are_redirected_to_two_factor_challenge()
-    {
-        $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
+    $this->assertGuest();
+})->skip(fn () => ! Features::enabled(Features::twoFactorAuthentication()));
 
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-        ]);
+it('records sign-outs', function () {
+    $this->actingAs($this->s->cashierA)->post(route('logout'))->assertRedirect('/');
 
-        $user = User::factory()->withTwoFactor()->create();
+    $this->assertGuest();
+    expect(LoginHistory::withoutGlobalScopes()->where('status', LoginStatus::Logout)->count())->toBe(1);
+});
 
-        $response = $this->post(route('login'), [
-            'email' => $user->email,
-            'password' => 'password',
-        ]);
+it('signs out a user who is deactivated during a session', function () {
+    $user = $this->s->cashierA;
+    $this->actingAs($user)->get(route('dashboard'))->assertOk();
 
-        $response->assertRedirect(route('two-factor.login'));
-        $response->assertSessionHas('login.id', $user->id);
-        $this->assertGuest();
-    }
+    $user->forceFill(['is_active' => false])->save();
 
-    public function test_users_can_not_authenticate_with_invalid_password()
-    {
-        $user = User::factory()->create();
-
-        $this->post(route('login.store'), [
-            'email' => $user->email,
-            'password' => 'wrong-password',
-        ]);
-
-        $this->assertGuest();
-    }
-
-    public function test_users_can_logout()
-    {
-        $user = User::factory()->create();
-
-        $response = $this->actingAs($user)->post(route('logout'));
-
-        $response->assertRedirect(route('home'));
-
-        $this->assertGuest();
-    }
-
-    public function test_users_are_rate_limited()
-    {
-        $user = User::factory()->create();
-
-        RateLimiter::increment(md5('login'.implode('|', [$user->email, '127.0.0.1'])), amount: 5);
-
-        $response = $this->post(route('login.store'), [
-            'email' => $user->email,
-            'password' => 'wrong-password',
-        ]);
-
-        $response->assertTooManyRequests();
-    }
-}
+    $this->get(route('dashboard'))->assertRedirect(route('login'));
+    $this->assertGuest();
+});

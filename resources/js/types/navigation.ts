@@ -11,4 +11,13 @@ export type NavItem = {
     href: NonNullable<InertiaLinkProps['href']>;
     icon?: LucideIcon;
     isActive?: boolean;
+    /** Shown only when the user has this permission (UI only; the server enforces access). */
+    permission?: string;
+    /** Path prefix that marks the item active (defaults to href). */
+    activePrefix?: string;
+};
+
+export type NavGroup = {
+    title: string;
+    items: NavItem[];
 };
