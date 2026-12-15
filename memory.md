@@ -151,7 +151,7 @@ php artisan audit:verify
 ## Deployment
 
 - **Target:** one AWS EC2 server running Ubuntu 26.04 (small, under 1 GB RAM). SSH access only, with no AWS console access. Address, SSH command, server facts and the plan are in `memory.local.md` on the owner's Mac.
-- **Status:** inspected read-only on the last day of session 3. Nothing is installed yet. Waiting on the owner's answers above.
+- **Status (session 4):** deployed from `main` over HTTP with demo data (every demo password replaced by one generated password, kept in `memory.local.md`). nginx, PHP 8.5 FPM, MySQL 8.4, queue worker and scheduler run. **Open:** attach an Elastic IP, then set up HTTPS and the deploy script.
 - **Agreed approach:**
     1. Harden: firewall for SSH, HTTP and HTTPS; fail2ban; unattended upgrades; 2 GB swap.
     2. Install nginx, PHP 8.5 FPM, MySQL 8.4 (low-memory settings) and Composer.
