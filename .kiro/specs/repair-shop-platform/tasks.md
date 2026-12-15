@@ -52,7 +52,7 @@ Legend: `[ ]` open, `[x]` done. Requirement IDs refer to `requirements.md`. Each
 - [x] 3.11 Warranty creation on release, lookup page, claim job creation
 - [x] 3.12 Printables: service order, claim stub (58 mm, 80 mm, A4) using snapshots
 - [x] 3.13 Repair notifications (assigned, status, ready) via notification center skeleton
-- [ ] 3.14 Demo seeder: customers, devices, repairs in all statuses
+- [x] 3.14 Demo seeder: customers, devices, repairs in all statuses
 - [ ] 3.15 Tests: workflow transitions, permissions, isolation, uploads, numbering
 - [ ] 3.16 Phase 3 report
 

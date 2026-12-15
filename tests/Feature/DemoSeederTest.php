@@ -1,0 +1,93 @@
+<?php
+
+use App\Enums\RepairStatus;
+use App\Models\Branch;
+use App\Models\Customer;
+use App\Models\DeviceBrand;
+use App\Models\Product;
+use App\Models\RepairJob;
+use App\Models\RepairStatusHistory;
+use App\Models\RepairWarranty;
+use App\Models\Service;
+use App\Models\ServicePackage;
+use App\Services\WarrantyService;
+use Carbon\Carbon;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\DB;
+
+it('seeds a complete, consistent demo shop through the real actions', function () {
+    $this->seed(DatabaseSeeder::class);
+
+    // The clock is back to normal and nothing is dated in the future.
+    expect(Carbon::hasTestNow())->toBeFalse();
+    expect(RepairJob::withoutGlobalScopes()->max('received_at'))->toBeLessThanOrEqual(now()->toDateTimeString());
+    expect(RepairStatusHistory::withoutGlobalScopes()->max('created_at'))->toBeLessThanOrEqual(now()->toDateTimeString());
+
+    // Catalog.
+    expect(DeviceBrand::withoutGlobalScopes()->count())->toBe(8)
+        ->and(Product::withoutGlobalScopes()->count())->toBe(24)
+        ->and(Service::withoutGlobalScopes()->count())->toBe(12)
+        ->and(ServicePackage::withoutGlobalScopes()->count())->toBe(2)
+        ->and(Customer::withoutGlobalScopes()->count())->toBe(24);
+
+    $jobs = RepairJob::withoutGlobalScopes()->with('customer')->get();
+    $byStatus = $jobs->groupBy('status_code')->map->count();
+
+    // 36 planned jobs plus the warranty claim, with every status present.
+    expect($jobs)->toHaveCount(37)
+        ->and($byStatus->keys()->sort()->values()->all())->toBe(collect(RepairStatus::cases())->map->value->sort()->values()->all())
+        ->and($byStatus['unrepairable'])->toBe(2)->and($byStatus['cancelled'])->toBe(3)->and($byStatus['released'])->toBe(9);
+    expect($jobs->pluck('branch_id')->unique())->toHaveCount(Branch::withoutGlobalScopes()->count());
+
+    // Status history matches the job, in order, starting at the received time.
+    foreach ($jobs as $job) {
+        $history = RepairStatusHistory::withoutGlobalScopes()->where('repair_job_id', $job->id)->orderBy('id')->get();
+        expect($history->last()->new_status)->toBe($job->status_code)
+            ->and($history->first()->previous_status)->toBeNull()
+            ->and($history->pluck('created_at')->map->getTimestamp()->all())->toBe($history->pluck('created_at')->map->getTimestamp()->sort()->values()->all());
+        foreach ($history->skip(1)->values() as $i => $row) {
+            expect($row->previous_status)->toBe($history[$i]->new_status);
+        }
+    }
+
+    // Closed jobs: no passcode, nothing owing. Released jobs have a release time.
+    foreach ($jobs->whereIn('status_code', ['released', 'cancelled']) as $job) {
+        expect($job->device_passcode)->toBeNull();
+    }
+    foreach ($jobs->where('status_code', 'released') as $job) {
+        expect($job->balance)->toBe('0.00')->and($job->released_at)->not->toBeNull();
+    }
+    expect($jobs->whereNotIn('status_code', ['released', 'cancelled'])->filter(fn ($j) => $j->device_passcode !== null))->not->toBeEmpty();
+    expect($jobs->filter(fn ($j) => bccomp((string) $j->balance, '0', 2) < 0))->toBeEmpty();
+
+    // Job numbers are unique and well formed.
+    expect($jobs->pluck('tracking_number')->unique())->toHaveCount(37)
+        ->and($jobs->pluck('tracking_number')->every(fn ($n) => preg_match('/^[A-Z]+-RJ-\d{6}-\d{4}$/', $n) === 1))->toBeTrue();
+
+    // Warranty variety: covered, expired, voided, none, and a claim.
+    $service = app(WarrantyService::class);
+    $today = now()->toDateString();
+    $states = RepairWarranty::withoutGlobalScopes()->get()->map(fn ($w) => $service->state($w, $today)['state'])->countBy();
+    expect($states['covered'] ?? 0)->toBeGreaterThanOrEqual(3)->and($states['expired'] ?? 0)->toBeGreaterThanOrEqual(2)->and($states['voided'] ?? 0)->toBe(1);
+    expect(RepairWarranty::withoutGlobalScopes()->count())->toBe(8); // 9 released, one has a zero-day service.
+
+    $claim = $jobs->whereNotNull('original_repair_job_id');
+    expect($claim)->toHaveCount(1)->and($claim->first()->estimated_cost)->toBe('0.00')->and($claim->first()->status_code)->toBe('for_diagnosis')
+        ->and($jobs->firstWhere('id', $claim->first()->original_repair_job_id)->status_code)->toBe('released');
+
+    // Scenarios worth demonstrating.
+    $open = $jobs->whereNotIn('status_code', ['released', 'cancelled', 'unrepairable']);
+    expect($open->filter(fn ($j) => $j->estimated_completion_at !== null && $j->estimated_completion_at->toDateString() < $today))->toHaveCount(1)
+        ->and($jobs->filter(fn (RepairJob $j) => $j->needsReapproval()))->toHaveCount(1)
+        ->and($jobs->where('priority', 'urgent')->count())->toBeGreaterThanOrEqual(3);
+
+    // Everything went through the audited actions, and the chain is intact.
+    expect(DB::table('audit_logs')->where('event', 'repair_job.status_changed')->count())->toBeGreaterThan(80)
+        ->and(DB::table('audit_logs')->where('event', 'warranty.voided')->count())->toBe(1)
+        ->and(DatabaseNotification::count())->toBeGreaterThan(50);
+    $this->artisan('audit:verify')->assertSuccessful();
+
+    // Repeat customers exist.
+    expect($jobs->groupBy('customer_id')->filter(fn ($g) => $g->count() >= 2))->not->toBeEmpty();
+});
