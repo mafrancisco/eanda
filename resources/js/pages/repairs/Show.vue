@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { KeyRound } from '@lucide/vue';
 import FormField from '@/components/app/FormField.vue';
 import NativeSelect from '@/components/app/NativeSelect.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import ChargesPanel from '@/components/repairs/ChargesPanel.vue';
 import DiagnosisPanel from '@/components/repairs/DiagnosisPanel.vue';
+import PasscodeReveal from '@/components/repairs/PasscodeReveal.vue';
 import RepairStatusBadge from '@/components/app/RepairStatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -70,6 +70,7 @@ const props = defineProps<{
     can: {
         overrideBalance: boolean;
         assign: boolean;
+        viewPasscode: boolean;
         diagnose: boolean;
         recordCharges: boolean;
         customCharges: boolean;
@@ -223,12 +224,11 @@ function changeStatus(): void {
                     </p>
                     <p>IMEI: {{ device.imei ?? '—' }}</p>
                     <p>Serial: {{ device.serial_number ?? '—' }}</p>
-                    <p
+                    <PasscodeReveal
                         v-if="job.has_passcode"
-                        class="flex items-center gap-1.5 text-muted-foreground"
-                    >
-                        <KeyRound class="size-4" /> Passcode stored (hidden)
-                    </p>
+                        :job-id="job.id"
+                        :can-reveal="can.viewPasscode"
+                    />
                 </CardContent>
             </Card>
 

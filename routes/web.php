@@ -35,6 +35,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('repairs/mine', [RepairController::class, 'mine'])->name('repairs.mine');
     Route::get('repairs/customers', [RepairController::class, 'customers'])->name('repairs.customers');
+    Route::post('repairs/{repair}/passcode', [RepairController::class, 'revealPasscode'])->middleware('throttle:10,1')->name('repairs.passcode.reveal');
     Route::patch('repairs/{repair}/technician', [RepairController::class, 'assign'])->name('repairs.assign');
     Route::post('repairs/{repair}/diagnoses', [RepairWorkController::class, 'diagnose'])->name('repairs.diagnoses.store');
     Route::post('repairs/{repair}/charges', [RepairWorkController::class, 'addCharge'])->name('repairs.charges.store');

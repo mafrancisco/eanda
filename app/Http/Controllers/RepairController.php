@@ -20,6 +20,7 @@ use App\Models\RepairPhoto;
 use App\Models\RepairStatusHistory;
 use App\Models\Service;
 use App\Models\User;
+use App\Services\AuditLogger;
 use App\Services\BranchContext;
 use App\Services\RepairIntakeService;
 use App\Services\RepairTotals;
@@ -232,6 +233,7 @@ class RepairController extends Controller
                     ->map(fn (Service $svc) => ['id' => $svc->id, 'label' => "{$svc->code} · {$svc->name}", 'price' => $svc->standard_price])->values()
                 : [],
             'can' => [
+                'viewPasscode' => $repair->device_passcode !== null && $user->can('viewPasscode', $repair),
                 'diagnose' => $user->can('diagnose', $repair),
                 'recordCharges' => $user->can('recordCharges', $repair),
                 'customCharges' => $user->can('repairs.custom-charges'),
@@ -285,6 +287,21 @@ class RepairController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => $technicianId ? __('Technician assigned.') : __('Technician removed.')]);
 
         return back();
+    }
+
+    /**
+     * Reveals the stored passcode to one authorized user. POST so browsers and
+     * proxies never cache or prefetch it. Each reveal is written to the audit
+     * trail without the value.
+     */
+    public function revealPasscode(Request $request, RepairJob $repair, AuditLogger $audit): JsonResponse
+    {
+        $this->authorize('viewPasscode', $repair);
+
+        $audit->record('repair_job.passcode_revealed', $repair, actor: $request->user());
+
+        return response()->json(['passcode' => $repair->device_passcode])
+            ->header('Cache-Control', 'no-store, private');
     }
 
     public function photo(RepairJob $repair, int $photo): StreamedResponse

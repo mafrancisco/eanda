@@ -48,6 +48,20 @@ class RepairJobPolicy
         return Response::allow();
     }
 
+    /** Hidden as "not found" when the job has no stored passcode. */
+    public function viewPasscode(User $user, RepairJob $job): Response
+    {
+        $view = $this->view($user, $job);
+        if ($view->denied()) {
+            return $view;
+        }
+        if (! $user->can('repairs.view-device-credentials')) {
+            return Response::deny();
+        }
+
+        return $job->device_passcode === null ? Response::denyAsNotFound() : Response::allow();
+    }
+
     public function diagnose(User $user, RepairJob $job): Response
     {
         return $this->onOpenJob($user, $job, 'repairs.diagnose');
