@@ -5,6 +5,11 @@ export type Organization = {
     timezone: string;
 };
 
+export type Branding = {
+    name: string;
+    logo_url: string | null;
+};
+
 export type BranchOption = {
     id: number;
     code: string;

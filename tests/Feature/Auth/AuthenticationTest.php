@@ -99,3 +99,13 @@ it('signs out a user who is deactivated during a session', function () {
     $this->get(route('dashboard'))->assertRedirect(route('login'));
     $this->assertGuest();
 });
+
+it('shows the business name and uploaded logo on the login screen', function () {
+    $organization = $this->s->organization;
+    $organization->forceFill(['name' => 'Eanda Shop', 'logo_path' => 'logos/eanda.png'])->save();
+
+    $this->get(route('login'))->assertInertia(fn ($page) => $page
+        ->where('branding.name', 'Eanda Shop')
+        ->where('branding.logo_url', $organization->fresh()->logoUrl())
+        ->missing('organization.currency'));
+});

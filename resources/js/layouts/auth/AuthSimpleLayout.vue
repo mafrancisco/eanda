@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import { home } from '@/routes';
 
@@ -7,6 +8,8 @@ defineProps<{
     title?: string;
     description?: string;
 }>();
+
+const branding = computed(() => usePage().props.branding);
 </script>
 
 <template>
@@ -20,14 +23,19 @@ defineProps<{
                         :href="home()"
                         class="flex flex-col items-center gap-2 font-medium"
                     >
-                        <div
-                            class="mb-1 flex h-9 w-9 items-center justify-center rounded-md"
-                        >
-                            <AppLogoIcon
-                                class="size-9 fill-current text-[var(--foreground)] dark:text-white"
-                            />
-                        </div>
-                        <span class="sr-only">{{ title }}</span>
+                        <img
+                            v-if="branding.logo_url"
+                            :src="branding.logo_url"
+                            :alt="branding.name"
+                            class="mb-1 max-h-20 max-w-48 object-contain"
+                        />
+                        <AppLogoIcon
+                            v-else
+                            class="mb-1 size-9 fill-current text-[var(--foreground)] dark:text-white"
+                        />
+                        <span class="text-lg font-semibold">{{
+                            branding.name
+                        }}</span>
                     </Link>
                     <div class="space-y-2 text-center">
                         <h1 class="text-xl font-medium">{{ title }}</h1>

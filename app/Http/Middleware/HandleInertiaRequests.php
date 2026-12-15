@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Organization;
 use App\Models\User;
 use App\Services\BranchContext;
 use App\Support\NotificationItem;
@@ -49,6 +50,8 @@ class HandleInertiaRequests extends Middleware
                 'timezone' => $user->organization->timezone,
             ] : null,
             // Lazy, so the 60 second poll can reload just this prop.
+            // Public: shown on the login screen, so it holds only the business name and logo.
+            'branding' => fn () => $this->branding($user),
             'notifications' => fn () => $user ? [
                 'unread_count' => $user->unreadNotifications()->count(),
                 'recent' => $user->notifications()->limit(8)->get()->map(fn ($n) => NotificationItem::make($n))->values(),
@@ -56,6 +59,24 @@ class HandleInertiaRequests extends Middleware
             'branchContext' => fn () => $user ? $this->branchContext($user) : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    /**
+     * The signed-in user's business, or for guests the first one (this system runs one business).
+     *
+     * @return array{name: string, logo_url: string|null}
+     */
+    private function branding(?User $user): array
+    {
+        $organization = $user !== null
+            ? $user->organization
+            : Organization::query()->withoutGlobalScopes()->orderBy('id')->first();
+
+        if (! $organization instanceof Organization) {
+            return ['name' => (string) config('app.name'), 'logo_url' => null];
+        }
+
+        return ['name' => $organization->name, 'logo_url' => $organization->logoUrl()];
     }
 
     /** @return array<string, mixed> */

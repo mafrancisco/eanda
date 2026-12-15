@@ -1,6 +1,7 @@
 import type { Directive } from 'vue';
 import type {
     BranchContext,
+    Branding,
     Organization,
     TemporaryPassword,
 } from '@/types/app';
@@ -31,6 +32,7 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             organization: Organization | null;
+            branding: Branding;
             branchContext: BranchContext | null;
             notifications: NotificationSummary | null;
             sidebarOpen: boolean;
