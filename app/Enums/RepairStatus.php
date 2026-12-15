@@ -51,6 +51,55 @@ enum RepairStatus: string
         return in_array($this, [self::Released, self::Unrepairable, self::Cancelled], true);
     }
 
+    /**
+     * Statuses a job may move to from this one. Code-defined so reports stay reliable.
+     * Any non-terminal status may also move to Cancelled.
+     *
+     * @return list<self>
+     */
+    public function next(): array
+    {
+        $next = match ($this) {
+            self::Received => [self::ForDiagnosis],
+            self::ForDiagnosis => [self::AwaitingApproval, self::Unrepairable],
+            self::AwaitingApproval => [self::InProgress],
+            self::InProgress => [self::AwaitingParts, self::ForQualityTesting],
+            self::AwaitingParts => [self::InProgress],
+            self::ForQualityTesting => [self::ReadyForPickup, self::InProgress],
+            self::ReadyForPickup => [self::Released],
+            self::Released, self::Unrepairable, self::Cancelled => [],
+        };
+
+        return $this->isTerminal() ? [] : [...$next, self::Cancelled];
+    }
+
+    public function canMoveTo(self $to): bool
+    {
+        return in_array($to, $this->next(), true);
+    }
+
+    /** Work has started once the job reaches In Progress. */
+    public function isWorkStarted(): bool
+    {
+        return in_array($this, [self::InProgress, self::AwaitingParts, self::ForQualityTesting, self::ReadyForPickup], true);
+    }
+
+    /** Whether moving from this status to $to needs a remark (stored in the history and audit trail). */
+    public function requiresRemarks(self $to): bool
+    {
+        return in_array($to, [self::Cancelled, self::Unrepairable], true)
+            || ($this === self::ForQualityTesting && $to === self::InProgress);
+    }
+
+    /** Targets a technician may set on a job assigned to them. */
+    public function isTechnicianTarget(): bool
+    {
+        return in_array($this, [
+            self::AwaitingApproval, self::InProgress, self::AwaitingParts,
+            self::ForQualityTesting, self::ReadyForPickup, self::Unrepairable,
+        ], true);
+    }
+
     public function sortOrder(): int
     {
         return array_search($this, self::cases(), true) * 10;

@@ -43,6 +43,13 @@ final class Permissions
                 'repairs.view-all' => 'View every repair job in your branches',
                 'repairs.create' => 'Receive devices for repair (intake)',
                 'repairs.assign' => 'Choose or change the assigned technician',
+                'repairs.update-status' => 'Move any repair job through its workflow',
+                'repairs.work-status' => 'Move your assigned jobs through diagnosis, repair and testing',
+                'repairs.send-to-diagnosis' => 'Send a received device to diagnosis',
+                'repairs.cancel' => 'Cancel repair jobs before work starts',
+                'repairs.cancel-started' => 'Cancel repair jobs after work has started',
+                'repairs.release' => 'Hand the repaired device to the customer',
+                'repairs.override-balance' => 'Release a device with an unpaid balance (with a reason)',
             ],
             'Catalog' => [
                 'products.view' => 'View products, prices and compatible devices',
@@ -80,9 +87,10 @@ final class Permissions
                 'customers.view', 'customers.create', 'customers.update',
                 'products.view', 'products.view-cost', 'services.view',
                 'repairs.view', 'repairs.view-all', 'repairs.create', 'repairs.assign',
+                'repairs.update-status', 'repairs.cancel', 'repairs.cancel-started', 'repairs.release', 'repairs.override-balance',
             ],
-            RoleName::Cashier->value => ['customers.view', 'customers.create', 'customers.update', 'products.view', 'services.view', 'repairs.view', 'repairs.view-all', 'repairs.create'],
-            RoleName::Technician->value => ['customers.view', 'products.view', 'services.view', 'repairs.view'],
+            RoleName::Cashier->value => ['customers.view', 'customers.create', 'customers.update', 'products.view', 'services.view', 'repairs.view', 'repairs.view-all', 'repairs.create', 'repairs.send-to-diagnosis', 'repairs.cancel', 'repairs.release'],
+            RoleName::Technician->value => ['customers.view', 'products.view', 'services.view', 'repairs.view', 'repairs.work-status'],
             RoleName::InventoryStaff->value => ['products.view', 'products.manage', 'products.view-cost'],
         ];
     }

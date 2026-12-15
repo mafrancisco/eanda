@@ -18,8 +18,8 @@ class RepairJobFactory extends Factory
     public function definition(): array
     {
         return [
-            'organization_id' => fn (array $a) => Branch::withoutGlobalScopes()->findOrFail((int) $a['branch_id'])->organization_id,
             'branch_id' => Branch::factory(),
+            'organization_id' => fn (array $a) => Branch::withoutGlobalScopes()->findOrFail((int) $a['branch_id'])->organization_id,
             'tracking_number' => fake()->unique()->bothify('???-RJ-######-####'),
             'customer_id' => fn (array $a) => Customer::factory()->create(['organization_id' => Branch::withoutGlobalScopes()->findOrFail((int) $a['branch_id'])->organization_id])->id,
             'device_id' => fn (array $a) => Device::factory()->create(['customer_id' => $a['customer_id']])->id,

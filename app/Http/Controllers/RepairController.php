@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Repairs\ChangeRepairStatus;
 use App\Enums\RepairStatus;
 use App\Enums\RoleName;
+use App\Http\Requests\Repairs\ChangeRepairStatusRequest;
 use App\Http\Requests\Repairs\RepairIntakeRequest;
 use App\Models\Branch;
 use App\Models\Customer;
@@ -15,6 +17,7 @@ use App\Models\RepairStatusHistory;
 use App\Models\User;
 use App\Services\BranchContext;
 use App\Services\RepairIntakeService;
+use App\Support\RepairWorkflow;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -145,6 +148,12 @@ class RepairController extends Controller
                 'can_open' => $user->can('customers.view'),
             ],
             'device' => $repair->device->only(['id', 'brand_text', 'model_text', 'imei', 'serial_number', 'color']),
+            'transitions' => array_map(fn (RepairStatus $t) => [
+                ...$this->statusPayload($t->value),
+                'requires_remarks' => RepairStatus::from($repair->status_code)->requiresRemarks($t),
+                'is_release' => $t === RepairStatus::Released,
+            ], RepairWorkflow::allowedFor($user, $repair)),
+            'can' => ['overrideBalance' => $user->can('repairs.override-balance')],
             'photos' => $repair->photos->map(fn (RepairPhoto $p) => [
                 'id' => $p->id,
                 'url' => route('repairs.photos.show', [$repair, $p]),
@@ -160,6 +169,22 @@ class RepairController extends Controller
                 'at' => $h->created_at->toIso8601String(),
             ])->values(),
         ]);
+    }
+
+    public function changeStatus(ChangeRepairStatusRequest $request, RepairJob $repair, ChangeRepairStatus $action): RedirectResponse
+    {
+        $action->handle(
+            $request->user(),
+            $repair,
+            RepairStatus::from($request->input('status')),
+            $request->input('remarks'),
+            RepairStatus::from($request->input('from')),
+            ['confirm_name' => $request->input('confirm_name'), 'override_balance' => $request->boolean('override_balance')],
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Status updated.')]);
+
+        return back();
     }
 
     public function photo(RepairJob $repair, int $photo): StreamedResponse

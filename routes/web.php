@@ -33,6 +33,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('customers', CustomerController::class);
 
     Route::get('repairs/customers', [RepairController::class, 'customers'])->name('repairs.customers');
+    Route::patch('repairs/{repair}/status', [RepairController::class, 'changeStatus'])->name('repairs.status');
     Route::get('repairs/{repair}/photos/{photo}', [RepairController::class, 'photo'])->whereNumber('photo')->name('repairs.photos.show');
     Route::resource('repairs', RepairController::class)->only(['index', 'create', 'store', 'show']);
 

@@ -1,16 +1,22 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { KeyRound } from '@lucide/vue';
+import FormField from '@/components/app/FormField.vue';
+import NativeSelect from '@/components/app/NativeSelect.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import RepairStatusBadge from '@/components/app/RepairStatusBadge.vue';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
 import { show as customerShow } from '@/routes/customers';
-import { index } from '@/routes/repairs';
+import { index, status as statusRoute } from '@/routes/repairs';
+import { computed } from 'vue';
 
 type Status = { code: string; label: string; color: string };
 
-defineProps<{
+const props = defineProps<{
     job: {
         id: number;
         tracking_number: string;
@@ -49,6 +55,11 @@ defineProps<{
         serial_number: string | null;
         color: string | null;
     };
+    transitions: (Status & {
+        requires_remarks: boolean;
+        is_release: boolean;
+    })[];
+    can: { overrideBalance: boolean };
     photos: {
         id: number;
         url: string;
@@ -68,6 +79,28 @@ defineProps<{
 defineOptions({
     layout: { breadcrumbs: [{ title: 'Repairs', href: index() }] },
 });
+
+const form = useForm({
+    status: '' as string,
+    from: props.job.status.code,
+    remarks: '',
+    confirm_name: '',
+    override_balance: false,
+});
+
+const chosen = computed(() =>
+    props.transitions.find((t) => t.code === form.status),
+);
+const owes = computed(() => Number(props.job.balance) > 0);
+
+function changeStatus(): void {
+    form.from = props.job.status.code;
+    form.patch(statusRoute.url(props.job.id), {
+        preserveScroll: true,
+        onSuccess: () =>
+            form.reset('status', 'remarks', 'confirm_name', 'override_balance'),
+    });
+}
 </script>
 
 <template>
@@ -151,6 +184,105 @@ defineOptions({
                 </CardContent>
             </Card>
         </div>
+
+        <Card v-if="transitions.length">
+            <CardHeader
+                ><CardTitle class="text-base"
+                    >Change status</CardTitle
+                ></CardHeader
+            >
+            <CardContent>
+                <form
+                    class="grid max-w-2xl gap-4"
+                    @submit.prevent="changeStatus"
+                >
+                    <FormField
+                        label="Move to"
+                        for="status"
+                        :error="form.errors.status"
+                        required
+                    >
+                        <NativeSelect
+                            id="status"
+                            v-model="form.status"
+                            placeholder="Select next status"
+                            :options="
+                                transitions.map((t) => ({
+                                    value: t.code,
+                                    label: t.label,
+                                }))
+                            "
+                        />
+                    </FormField>
+
+                    <template v-if="chosen?.is_release">
+                        <FormField
+                            label="Customer's full name"
+                            for="confirm_name"
+                            :error="form.errors.confirm_name"
+                            :hint="`Ask the customer to confirm: ${customer.full_name}`"
+                            required
+                        >
+                            <Input
+                                id="confirm_name"
+                                v-model="form.confirm_name"
+                                autocomplete="off"
+                            />
+                        </FormField>
+                        <p
+                            v-if="owes"
+                            class="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
+                        >
+                            Unpaid balance: {{ formatMoney(job.balance) }}.
+                            <span v-if="!can.overrideBalance"
+                                >Payment is required before release.</span
+                            >
+                            <label v-else class="mt-2 flex items-center gap-2">
+                                <input
+                                    v-model="form.override_balance"
+                                    type="checkbox"
+                                    class="size-4"
+                                />
+                                Release with the balance unpaid. A reason is
+                                required.
+                            </label>
+                        </p>
+                    </template>
+
+                    <FormField
+                        v-if="chosen"
+                        :label="
+                            chosen.requires_remarks || form.override_balance
+                                ? 'Reason'
+                                : 'Remarks (optional)'
+                        "
+                        for="remarks"
+                        :error="form.errors.remarks"
+                        :required="
+                            chosen.requires_remarks || form.override_balance
+                        "
+                    >
+                        <textarea
+                            id="remarks"
+                            v-model="form.remarks"
+                            rows="2"
+                            maxlength="500"
+                            class="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        />
+                    </FormField>
+
+                    <div>
+                        <Button
+                            type="submit"
+                            :disabled="form.processing || !form.status"
+                        >
+                            <Spinner v-if="form.processing" />
+                            Update status
+                        </Button>
+                    </div>
+                </form>
+            </CardContent>
+        </Card>
 
         <Card>
             <CardHeader

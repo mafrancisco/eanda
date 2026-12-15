@@ -28,7 +28,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $technician_id
  * @property string $priority
  * @property string|null $device_passcode
- * @property string $balance
+ * @property numeric-string $balance
  * @property string $down_payment
  * @property Carbon|null $estimated_completion_at
  * @property Carbon|null $completed_at
