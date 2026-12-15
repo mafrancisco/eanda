@@ -1,5 +1,6 @@
 import {
     Building2,
+    Contact,
     History,
     KeyRound,
     LayoutGrid,
@@ -10,6 +11,7 @@ import {
 import { dashboard } from '@/routes';
 import { index as auditIndex } from '@/routes/admin/audit';
 import { index as branchesIndex } from '@/routes/admin/branches';
+import { index as customersIndex } from '@/routes/customers';
 import { index as loginHistoryIndex } from '@/routes/admin/login-history';
 import { index as rolesIndex } from '@/routes/admin/roles';
 import { edit as settingsEdit } from '@/routes/admin/settings';
@@ -24,6 +26,17 @@ export const navigation: NavGroup[] = [
     {
         title: 'Overview',
         items: [{ title: 'Dashboard', href: dashboard(), icon: LayoutGrid }],
+    },
+    {
+        title: 'Operations',
+        items: [
+            {
+                title: 'Customers',
+                href: customersIndex(),
+                icon: Contact,
+                permission: 'customers.view',
+            },
+        ],
     },
     {
         title: 'Administration',

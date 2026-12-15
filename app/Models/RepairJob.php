@@ -11,7 +11,17 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $organization_id
+ * @property int $branch_id
+ * @property string $tracking_number
+ * @property string $status_code
+ * @property Carbon $received_at
+ * @property string $estimated_cost
+ */
 class RepairJob extends Model
 {
     /** @use HasFactory<RepairJobFactory> */

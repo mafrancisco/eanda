@@ -13,6 +13,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * @property int $id
  * @property int $organization_id
+ * @property string $customer_code
+ * @property string $full_name
+ * @property string $phone_normalized
+ * @property int|null $created_by
+ * @property int $repair_jobs_count only when loaded with withCount
  */
 class Customer extends Model
 {

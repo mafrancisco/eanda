@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\BranchSwitchController;
+use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,6 +21,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('dashboard', DashboardController::class)->name('dashboard');
     Route::post('branch/switch', BranchSwitchController::class)->name('branch.switch');
+
+    Route::get('customers/duplicates', [CustomerController::class, 'duplicates'])->name('customers.duplicates');
+    Route::resource('customers', CustomerController::class);
 
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::resource('branches', BranchController::class)->except(['show', 'destroy']);

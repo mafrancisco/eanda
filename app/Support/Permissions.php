@@ -32,6 +32,12 @@ final class Permissions
                 'users.manage' => 'Create, edit, activate, deactivate and reset staff accounts',
                 'users.assign-branches' => 'Assign staff to any branch',
             ],
+            'Customers' => [
+                'customers.view' => 'View customers and their history',
+                'customers.create' => 'Register customers',
+                'customers.update' => 'Edit customer details',
+                'customers.delete' => 'Delete customers without repair history',
+            ],
             'Monitoring' => [
                 'audit.view' => 'View the audit trail',
                 'login-history.view' => 'View login history',
@@ -57,9 +63,10 @@ final class Permissions
                 'branches.view', 'branches.settings',
                 'users.view', 'users.manage',
                 'audit.view', 'login-history.view',
+                'customers.view', 'customers.create', 'customers.update',
             ],
-            RoleName::Cashier->value => [],
-            RoleName::Technician->value => [],
+            RoleName::Cashier->value => ['customers.view', 'customers.create', 'customers.update'],
+            RoleName::Technician->value => ['customers.view'],
             RoleName::InventoryStaff->value => [],
         ];
     }

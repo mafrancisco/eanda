@@ -26,3 +26,17 @@ export function formatDate(iso: string | null | undefined): string {
         timeZone: timezone(),
     }).format(new Date(iso));
 }
+
+/** Formats a decimal string from the server. Display only, never used for arithmetic. */
+export function formatMoney(
+    amount: string | number | null | undefined,
+): string {
+    if (amount === null || amount === undefined || amount === '') {
+        return '—';
+    }
+
+    return new Intl.NumberFormat('en-PH', {
+        style: 'currency',
+        currency: usePage().props.organization?.currency ?? 'PHP',
+    }).format(Number(amount));
+}
