@@ -7,6 +7,7 @@ use App\Models\RepairJob;
 use App\Models\RepairStatusHistory;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\RepairNotifier;
 use App\Services\WarrantyService;
 use App\Support\RepairWorkflow;
 use Illuminate\Support\Carbon;
@@ -20,7 +21,7 @@ use Illuminate\Validation\ValidationException;
  */
 class ChangeRepairStatus
 {
-    public function __construct(private readonly AuditLogger $audit, private readonly WarrantyService $warranties) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly WarrantyService $warranties, private readonly RepairNotifier $notifier) {}
 
     /**
      * @param  RepairStatus  $expectedFrom  status the user saw. A mismatch means someone else changed the job.
@@ -109,6 +110,8 @@ class ChangeRepairStatus
                 $overrideReason ?? $remarks,
                 actor: $actor,
             );
+
+            DB::afterCommit(fn () => $this->notifier->statusChanged($locked, $from, $to, $actor));
 
             return $locked;
         });

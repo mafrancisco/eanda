@@ -34,6 +34,7 @@ class RepairIntakeService
         private readonly DocumentNumberService $numbers,
         private readonly CustomerService $customers,
         private readonly SettingsService $settings,
+        private readonly RepairNotifier $notifier,
     ) {}
 
     /**
@@ -102,6 +103,8 @@ class RepairIntakeService
                         'uploaded_by' => $actor->id,
                     ]))->forceFill(['organization_id' => $branch->organization_id])->save();
                 }
+
+                DB::afterCommit(fn () => $this->notifier->received($job, $actor));
 
                 return $job;
             });

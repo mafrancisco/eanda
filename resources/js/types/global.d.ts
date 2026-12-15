@@ -4,6 +4,7 @@ import type {
     Organization,
     TemporaryPassword,
 } from '@/types/app';
+import type { NotificationSummary } from '@/types/app';
 import type { Auth } from '@/types/auth';
 import type { FlashToast } from '@/types/ui';
 
@@ -31,6 +32,7 @@ declare module '@inertiajs/core' {
             auth: Auth;
             organization: Organization | null;
             branchContext: BranchContext | null;
+            notifications: NotificationSummary | null;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

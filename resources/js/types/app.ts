@@ -45,3 +45,18 @@ export type OperatingHours = Record<
 >;
 
 export type TemporaryPassword = { username: string; password: string };
+
+export type NotificationItem = {
+    id: string;
+    kind: string | null;
+    title: string;
+    body: string;
+    url: string | null;
+    read: boolean;
+    at: string | null;
+};
+
+export type NotificationSummary = {
+    unread_count: number;
+    recent: NotificationItem[];
+};

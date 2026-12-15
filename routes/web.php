@@ -16,6 +16,7 @@ use App\Http\Controllers\Catalog\ServiceController;
 use App\Http\Controllers\Catalog\ServicePackageController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\RepairController;
 use App\Http\Controllers\RepairPrintController;
 use App\Http\Controllers\RepairWorkController;
@@ -34,6 +35,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('customers/duplicates', [CustomerController::class, 'duplicates'])->name('customers.duplicates');
     Route::resource('customers', CustomerController::class);
+
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::patch('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::patch('notifications/{id}/read', [NotificationController::class, 'read'])->whereUuid('id')->name('notifications.read');
 
     Route::get('repairs/mine', [RepairController::class, 'mine'])->name('repairs.mine');
     Route::get('repairs/customers', [RepairController::class, 'customers'])->name('repairs.customers');

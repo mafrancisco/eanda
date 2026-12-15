@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use App\Services\BranchContext;
+use App\Support\NotificationItem;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -46,6 +47,11 @@ class HandleInertiaRequests extends Middleware
                 'logo_url' => $user->organization->logoUrl(),
                 'currency' => $user->organization->currency,
                 'timezone' => $user->organization->timezone,
+            ] : null,
+            // Lazy, so the 60 second poll can reload just this prop.
+            'notifications' => fn () => $user ? [
+                'unread_count' => $user->unreadNotifications()->count(),
+                'recent' => $user->notifications()->limit(8)->get()->map(fn ($n) => NotificationItem::make($n))->values(),
             ] : null,
             'branchContext' => fn () => $user ? $this->branchContext($user) : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',

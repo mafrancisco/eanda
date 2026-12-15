@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Contracts\CustomerNotifier;
+use App\Services\NullCustomerNotifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +17,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Replace with a real SMS or email implementation when a gateway is chosen.
+        $this->app->bind(CustomerNotifier::class, NullCustomerNotifier::class);
     }
 
     /**

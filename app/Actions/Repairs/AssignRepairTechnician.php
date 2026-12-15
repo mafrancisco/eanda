@@ -6,6 +6,7 @@ use App\Enums\RepairStatus;
 use App\Models\RepairJob;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\RepairNotifier;
 use App\Support\Technicians;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -13,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 /** Assigns, changes or clears the technician of an open repair job. */
 class AssignRepairTechnician
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly RepairNotifier $notifier) {}
 
     public function handle(User $actor, RepairJob $job, ?int $technicianId): RepairJob
     {
@@ -50,6 +51,10 @@ class AssignRepairTechnician
                 ['technician_id' => $technician?->id],
                 actor: $actor,
             );
+
+            if ($technician !== null) {
+                DB::afterCommit(fn () => $this->notifier->assigned($locked, $actor));
+            }
 
             return $locked;
         });
