@@ -151,7 +151,7 @@ php artisan audit:verify
 ## Deployment
 
 - **Target:** one AWS EC2 server running Ubuntu 26.04 (small, under 1 GB RAM). SSH access only, with no AWS console access. Address, SSH command, server facts and the plan are in `memory.local.md` on the owner's Mac.
-- **Status (session 4):** deployed from `main` with demo data at an HTTPS sslip.io hostname (Elastic IP attached) (every demo password replaced by one generated password, kept in `memory.local.md`). nginx, PHP 8.5 FPM, MySQL 8.4, queue worker and scheduler run. Update with `scripts/deploy.sh` (needs `DEPLOY_HOST` and `DEPLOY_KEY`, see `memory.local.md`).
+- **Status (session 4):** deployed from `main` with demo data at https://eanda.shop (DNS at GoDaddy, Elastic IP attached, Let's Encrypt) (every demo password replaced by one generated password, kept in `memory.local.md`). nginx, PHP 8.5 FPM, MySQL 8.4, queue worker and scheduler run. Update with `scripts/deploy.sh` (needs `DEPLOY_HOST` and `DEPLOY_KEY`, see `memory.local.md`).
 - **Agreed approach:**
     1. Harden: firewall for SSH, HTTP and HTTPS; fail2ban; unattended upgrades; 2 GB swap.
     2. Install nginx, PHP 8.5 FPM, MySQL 8.4 (low-memory settings) and Composer.
