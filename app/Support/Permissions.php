@@ -38,6 +38,14 @@ final class Permissions
                 'customers.update' => 'Edit customer details',
                 'customers.delete' => 'Delete customers without repair history',
             ],
+            'Catalog' => [
+                'products.view' => 'View products, prices and compatible devices',
+                'products.manage' => 'Create and edit products, categories and device models',
+                'products.view-cost' => 'See product cost prices',
+                'products.set-cost' => 'Change product cost prices',
+                'services.view' => 'View services and packages',
+                'services.manage' => 'Create and edit services, categories and packages',
+            ],
             'Monitoring' => [
                 'audit.view' => 'View the audit trail',
                 'login-history.view' => 'View login history',
@@ -64,10 +72,11 @@ final class Permissions
                 'users.view', 'users.manage',
                 'audit.view', 'login-history.view',
                 'customers.view', 'customers.create', 'customers.update',
+                'products.view', 'products.view-cost', 'services.view',
             ],
-            RoleName::Cashier->value => ['customers.view', 'customers.create', 'customers.update'],
-            RoleName::Technician->value => ['customers.view'],
-            RoleName::InventoryStaff->value => [],
+            RoleName::Cashier->value => ['customers.view', 'customers.create', 'customers.update', 'products.view', 'services.view'],
+            RoleName::Technician->value => ['customers.view', 'products.view', 'services.view'],
+            RoleName::InventoryStaff->value => ['products.view', 'products.manage', 'products.view-cost'],
         ];
     }
 }

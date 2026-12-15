@@ -1,6 +1,8 @@
 import {
+    Boxes,
     Building2,
     Contact,
+    Wrench,
     History,
     KeyRound,
     LayoutGrid,
@@ -11,6 +13,8 @@ import {
 import { dashboard } from '@/routes';
 import { index as auditIndex } from '@/routes/admin/audit';
 import { index as branchesIndex } from '@/routes/admin/branches';
+import { index as productsIndex } from '@/routes/catalog/products';
+import { index as servicesIndex } from '@/routes/catalog/services';
 import { index as customersIndex } from '@/routes/customers';
 import { index as loginHistoryIndex } from '@/routes/admin/login-history';
 import { index as rolesIndex } from '@/routes/admin/roles';
@@ -35,6 +39,20 @@ export const navigation: NavGroup[] = [
                 href: customersIndex(),
                 icon: Contact,
                 permission: 'customers.view',
+            },
+            {
+                title: 'Products',
+                href: productsIndex(),
+                activePrefix: '/catalog/product',
+                icon: Boxes,
+                permission: 'products.view',
+            },
+            {
+                title: 'Services',
+                href: servicesIndex(),
+                activePrefix: '/catalog/service',
+                icon: Wrench,
+                permission: 'services.view',
             },
         ],
     },

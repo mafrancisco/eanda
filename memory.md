@@ -52,16 +52,17 @@ Laravel 13 (PHP 8.5 local, needs 8.3+), Vue 3 + TypeScript, Inertia 3, Tailwind 
 | --------- | ------------------ | -------------- | ------------------------------------------------------------------ |
 | session 1 | Phase 1 planning   | DONE, approved | 8 deliverables written (docs/ and .kiro/specs/).                   |
 | session 2 | Phase 2 foundation | DONE           | 98 tests pass. Pint, Larastan, vp check, vue-tsc, build all clean. |
-| session 2 | Phase 3 core ops   | NEXT           | 3.1 to 3.3 done. Next 3.4.                                         |
+| session 2 | Phase 3 core ops   | NEXT           | 3.1 to 3.5 done. Next 3.6.                                         |
 
-## Next steps (Phase 3, see tasks.md 3.4 onward)
+## Next steps (Phase 3, see tasks.md 3.6 onward)
 
-1. Catalog (3.4, 3.5), then repair intake (3.6). Customers are organization-wide (no branch_id). `CustomerService` creates them and finds duplicate phones. Intake should reuse it for quick-add. When adding a permission, roles in the dev DB need it granted by hand (the seeder only gives defaults to new roles).
+1. Repair intake (3.6). Customers are organization-wide (no branch_id). `CustomerService` creates them and finds duplicate phones. Intake should reuse it for quick-add. When adding a permission, roles in the dev DB need it granted by hand (the seeder only gives defaults to new roles).
 2. Frontend checks use `npm run check` (vite-plus), not ESLint. Use `export PATH="/opt/homebrew/opt/node@24/bin:$PATH"`.
 3. Never run `migrate:fresh --env=testing`. There is no `.env.testing`, so it wipes the dev DB `eranon`. Tests use `eranon_test` through phpunit.xml. Restore dev data with `php artisan migrate:fresh --seed`.
 4. Deferred foreign keys: `repair_jobs.transaction_id`, `repair_parts.transaction_item_id` and `inventory_movement_id`, `products.supplier_id`. Add them in 4a and 4b.
 5. `repair_statuses` rows are not seeded yet. The `RepairStatus` enum is the source of codes, labels and colors. Seed rows in 3.14 or 3.7.
-6. `DocumentNumberService::next()` locks the branch (or organization) row, then the sequence row. Call it inside the caller's DB transaction. Concurrency suite lives in `tests/Concurrency`.
+6. Catalog routes use `can:` middleware (products.* and services.*), not policies. Cost prices need `products.view-cost` to be seen and `products.set-cost` to be changed (Owner and Super Admin only by default). Categories, services and packages are deactivated, never deleted. Device brands and models are managed at `/catalog/devices`. `products.supplier_id` has no UI until 4a.
+7. `DocumentNumberService::next()` locks the branch (or organization) row, then the sequence row. Call it inside the caller's DB transaction. Concurrency suite lives in `tests/Concurrency`.
 
 ## Open items / blockers
 

@@ -8,6 +8,12 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\BranchSwitchController;
+use App\Http\Controllers\Catalog\DeviceCatalogController;
+use App\Http\Controllers\Catalog\ProductCategoryController;
+use App\Http\Controllers\Catalog\ProductController;
+use App\Http\Controllers\Catalog\ServiceCategoryController;
+use App\Http\Controllers\Catalog\ServiceController;
+use App\Http\Controllers\Catalog\ServicePackageController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
@@ -24,6 +30,48 @@ Route::middleware('auth')->group(function () {
 
     Route::get('customers/duplicates', [CustomerController::class, 'duplicates'])->name('customers.duplicates');
     Route::resource('customers', CustomerController::class);
+
+    Route::prefix('catalog')->name('catalog.')->group(function () {
+        Route::middleware('can:products.view')->group(function () {
+            Route::get('products', [ProductController::class, 'index'])->name('products.index');
+            Route::get('product-categories', [ProductCategoryController::class, 'index'])->name('product-categories.index');
+            Route::get('devices', [DeviceCatalogController::class, 'index'])->name('devices.index');
+        });
+        Route::middleware('can:products.manage')->group(function () {
+            Route::get('products/create', [ProductController::class, 'create'])->name('products.create');
+            // POST so the image can be sent as multipart form data.
+            Route::post('products', [ProductController::class, 'store'])->name('products.store');
+            Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
+            Route::post('products/{product}', [ProductController::class, 'update'])->name('products.update');
+            Route::patch('products/{product}/status', [ProductController::class, 'status'])->name('products.status');
+            Route::post('product-categories', [ProductCategoryController::class, 'store'])->name('product-categories.store');
+            Route::put('product-categories/{category}', [ProductCategoryController::class, 'update'])->name('product-categories.update');
+            Route::post('devices/brands', [DeviceCatalogController::class, 'storeBrand'])->name('devices.brands.store');
+            Route::delete('devices/brands/{brand}', [DeviceCatalogController::class, 'destroyBrand'])->name('devices.brands.destroy');
+            Route::post('devices/models', [DeviceCatalogController::class, 'storeModel'])->name('devices.models.store');
+            Route::delete('devices/models/{model}', [DeviceCatalogController::class, 'destroyModel'])->name('devices.models.destroy');
+        });
+
+        Route::middleware('can:services.view')->group(function () {
+            Route::get('services', [ServiceController::class, 'index'])->name('services.index');
+            Route::get('service-categories', [ServiceCategoryController::class, 'index'])->name('service-categories.index');
+            Route::get('packages', [ServicePackageController::class, 'index'])->name('packages.index');
+        });
+        Route::middleware('can:services.manage')->group(function () {
+            Route::get('services/create', [ServiceController::class, 'create'])->name('services.create');
+            Route::post('services', [ServiceController::class, 'store'])->name('services.store');
+            Route::get('services/{service}/edit', [ServiceController::class, 'edit'])->name('services.edit');
+            Route::put('services/{service}', [ServiceController::class, 'update'])->name('services.update');
+            Route::patch('services/{service}/status', [ServiceController::class, 'status'])->name('services.status');
+            Route::post('service-categories', [ServiceCategoryController::class, 'store'])->name('service-categories.store');
+            Route::put('service-categories/{category}', [ServiceCategoryController::class, 'update'])->name('service-categories.update');
+            Route::get('packages/create', [ServicePackageController::class, 'create'])->name('packages.create');
+            Route::post('packages', [ServicePackageController::class, 'store'])->name('packages.store');
+            Route::get('packages/{package}/edit', [ServicePackageController::class, 'edit'])->name('packages.edit');
+            Route::put('packages/{package}', [ServicePackageController::class, 'update'])->name('packages.update');
+            Route::patch('packages/{package}/status', [ServicePackageController::class, 'status'])->name('packages.status');
+        });
+    });
 
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::resource('branches', BranchController::class)->except(['show', 'destroy']);
