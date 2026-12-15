@@ -1,0 +1,65 @@
+# memory.md: project context for session resume
+
+Read this file first in any new session. Update it at the end of every work session and every phase.
+
+## Project
+
+Multi-branch cellphone repair shop management system. Workspace: `/Users/mafrancisco/Documents/e-ranon`. Owner brief covers 21 sections (modules: organization, branches, users/RBAC, customers, repairs, warranty, POS, cash, inventory, suppliers/PO, services, dashboards, reports, notifications, settings). Full brief is summarized in `.kiro/specs/repair-shop-platform/requirements.md`.
+
+## Stack (approved)
+
+Laravel 13 (PHP 8.5 local, needs 8.3+), Vue 3 + TypeScript, Inertia 3, Tailwind 4, Lucide, Chart.js (vue-chartjs), MySQL 8+, Spatie Permission 8.x (Teams off), Sanctum (future API), Pest, Larastan, Pint. Excel: maatwebsite/excel. PDF: dompdf. Verify each package against Laravel 13 / PHP 8.5 at install.
+
+## Document map
+
+- `docs/01-architecture.md` architecture, tenancy, domain designs, security, risks, assumptions
+- `docs/02-erd-and-schema.md` ERDs and all tables
+- `docs/03-roles-permissions.md` permission matrix
+- `docs/04-navigation.md` menu and screens
+- `docs/05-module-specs.md` module rules
+- `docs/06-roadmap.md` phases, tests, definition of done
+- `docs/decisions.md` decisions D1-D12 and questions Q1-Q12
+- `.kiro/specs/repair-shop-platform/{requirements,design,tasks}.md` Kiro spec. **tasks.md is the single checklist.**
+
+## Approval status
+
+- Phase 1 plan APPROVED by owner. Open questions Q1-Q12 were not individually answered, so the defaults in `docs/decisions.md` apply:
+  Super Admin = top admin inside this business; one role set per user across branches; tax configurable default 0% prices inclusive; 58/80/A4 print by CSS; walk-in needs full payment; transfer approved by source branch manager or owner; Linux VPS no Redis; passcode cleared on release/cancel; no data import; LTS Node.
+
+## Key rules to never break
+
+- Every tenant table has `organization_id`; branch data has `branch_id`. Foreign-branch records return 404. Backend enforces all access.
+- Only `InventoryService` writes `inventory_stocks` / `inventory_movements`. Only `DocumentNumberService` issues numbers. Every movement has a required source reference.
+- Append-only: audit_logs, inventory_movements, cash_movements, repair_status_histories, login_histories (service + MySQL triggers).
+- Money is DECIMAL(14,2) with bcmath, never floats. Revenue is not profit.
+- Snapshots of business/branch/item price and cost on transactions and repair jobs.
+- Repair job owns one transaction. Repair parts deduct stock immediately.
+- No placeholder buttons, no hardcoded business data, no mock data in completed modules.
+- Do not silently change requirements. Ask before major architecture changes.
+- After each phase: report features, files changed, tests, remaining tasks. Tick tasks.md. Update this file.
+
+## Environment (checked in session 1)
+
+- macOS, zsh. PHP 8.5.0, Composer 2.9.2, Node 25.2.1 (non-LTS), npm 11.8.0.
+- MySQL server 9.6.0 running via Homebrew, `mysql -u root` works without password locally.
+- PHP ext: pdo_mysql, gd, mbstring, bcmath present. `intl` not confirmed.
+- No nvm/fnm/volta. Homebrew available. Plan: install `node@24` via brew (keg-only) and use via PATH.
+- Directory was empty at start. Not a git repo yet.
+
+## Progress log
+
+| Date      | Phase              | Status         | Notes                                            |
+| --------- | ------------------ | -------------- | ------------------------------------------------ |
+| session 1 | Phase 1 planning   | DONE, approved | 8 deliverables written (docs/ and .kiro/specs/). |
+| session 1 | Phase 2 foundation | STARTING       | See next steps.                                  |
+
+## Next steps (Phase 2, see tasks.md 2.1 onward)
+
+1. Install Node LTS, `git init`, scaffold Laravel 13 with Vue starter kit in this directory (docs/ and .kiro/ must be preserved).
+2. Create MySQL dev and test databases, configure `.env`.
+3. Install Pest, Spatie Permission, Sanctum, Larastan, Pint.
+4. Foundation migrations, audit/triggers, scopes, auth, roles, settings, branches, users, UI shell, tests.
+
+## Open items / blockers
+
+None.
