@@ -14,6 +14,8 @@ it('renders every administration screen with an existing Vue page', function (st
         ->assertInertia(fn (Assert $page) => $page->component($component));
 })->with([
     ['dashboard', [], 'Dashboard'],
+    ['repairs.index', [], 'repairs/Index'],
+    ['repairs.create', [], 'repairs/Create'],
     ['customers.index', [], 'customers/Index'],
     ['customers.create', [], 'customers/Form'],
     ['catalog.products.index', [], 'catalog/products/Index'],

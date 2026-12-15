@@ -14,8 +14,8 @@ class DeviceFactory extends Factory
     public function definition(): array
     {
         return [
-            'organization_id' => fn (array $attrs) => Customer::findOrFail((int) $attrs['customer_id'])->organization_id,
             'customer_id' => Customer::factory(),
+            'organization_id' => fn (array $attrs) => Customer::findOrFail((int) $attrs['customer_id'])->organization_id,
             'brand_text' => fake()->randomElement(['Samsung', 'Apple', 'Oppo', 'Xiaomi', 'Vivo']),
             'model_text' => fake()->bothify('Model ??-###'),
             'imei' => fake()->numerify('###############'),

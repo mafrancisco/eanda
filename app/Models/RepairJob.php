@@ -6,6 +6,7 @@ use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToBranch;
 use App\Models\Concerns\BelongsToOrganization;
 use Database\Factories\RepairJobFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,6 +22,17 @@ use Illuminate\Support\Carbon;
  * @property string $status_code
  * @property Carbon $received_at
  * @property string $estimated_cost
+ * @property int $customer_id
+ * @property int $device_id
+ * @property int $received_by
+ * @property int|null $technician_id
+ * @property string $priority
+ * @property string|null $device_passcode
+ * @property string $balance
+ * @property string $down_payment
+ * @property Carbon|null $estimated_completion_at
+ * @property Carbon|null $completed_at
+ * @property Carbon|null $released_at
  */
 class RepairJob extends Model
 {
@@ -34,6 +46,18 @@ class RepairJob extends Model
     protected function casts(): array
     {
         return ['received_at' => 'datetime', 'estimated_completion_at' => 'datetime', 'completed_at' => 'datetime', 'released_at' => 'datetime', 'device_passcode' => 'encrypted', 'estimated_cost' => 'decimal:2', 'down_payment' => 'decimal:2', 'balance' => 'decimal:2', 'customer_snapshot' => 'array', 'branch_snapshot' => 'array'];
+    }
+
+    /**
+     * Jobs the user may see: every job in their branches, or only their own assignments.
+     *
+     * @param  Builder<RepairJob>  $query
+     */
+    public function scopeVisibleTo(Builder $query, User $user): void
+    {
+        if (! $user->can('repairs.view-all')) {
+            $query->where($query->qualifyColumn('technician_id'), $user->id);
+        }
     }
 
     /** @return BelongsTo<Customer, $this> */

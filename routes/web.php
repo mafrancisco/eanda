@@ -16,6 +16,7 @@ use App\Http\Controllers\Catalog\ServiceController;
 use App\Http\Controllers\Catalog\ServicePackageController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\RepairController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
@@ -30,6 +31,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('customers/duplicates', [CustomerController::class, 'duplicates'])->name('customers.duplicates');
     Route::resource('customers', CustomerController::class);
+
+    Route::get('repairs/customers', [RepairController::class, 'customers'])->name('repairs.customers');
+    Route::get('repairs/{repair}/photos/{photo}', [RepairController::class, 'photo'])->whereNumber('photo')->name('repairs.photos.show');
+    Route::resource('repairs', RepairController::class)->only(['index', 'create', 'store', 'show']);
 
     Route::prefix('catalog')->name('catalog.')->group(function () {
         Route::middleware('can:products.view')->group(function () {

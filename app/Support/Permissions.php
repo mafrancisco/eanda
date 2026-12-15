@@ -38,6 +38,12 @@ final class Permissions
                 'customers.update' => 'Edit customer details',
                 'customers.delete' => 'Delete customers without repair history',
             ],
+            'Repairs' => [
+                'repairs.view' => 'View repair jobs assigned to you',
+                'repairs.view-all' => 'View every repair job in your branches',
+                'repairs.create' => 'Receive devices for repair (intake)',
+                'repairs.assign' => 'Choose or change the assigned technician',
+            ],
             'Catalog' => [
                 'products.view' => 'View products, prices and compatible devices',
                 'products.manage' => 'Create and edit products, categories and device models',
@@ -73,9 +79,10 @@ final class Permissions
                 'audit.view', 'login-history.view',
                 'customers.view', 'customers.create', 'customers.update',
                 'products.view', 'products.view-cost', 'services.view',
+                'repairs.view', 'repairs.view-all', 'repairs.create', 'repairs.assign',
             ],
-            RoleName::Cashier->value => ['customers.view', 'customers.create', 'customers.update', 'products.view', 'services.view'],
-            RoleName::Technician->value => ['customers.view', 'products.view', 'services.view'],
+            RoleName::Cashier->value => ['customers.view', 'customers.create', 'customers.update', 'products.view', 'services.view', 'repairs.view', 'repairs.view-all', 'repairs.create'],
+            RoleName::Technician->value => ['customers.view', 'products.view', 'services.view', 'repairs.view'],
             RoleName::InventoryStaff->value => ['products.view', 'products.manage', 'products.view-cost'],
         ];
     }

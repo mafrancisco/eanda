@@ -44,7 +44,7 @@ Legend: `[ ]` open, `[x]` done. Requirement IDs refer to `requirements.md`. Each
 - [x] 3.3 Customer module: CRUD, search, duplicate warning, profile with history tabs
 - [x] 3.4 Product catalog and categories (stock is Phase 4)
 - [x] 3.5 Service catalog and packages
-- [ ] 3.6 Repair intake (customer quick-add, device, photos, passcode encryption)
+- [x] 3.6 Repair intake (customer quick-add, device, photos, passcode encryption)
 - [ ] 3.7 Status transition map, `ChangeRepairStatus` action, history, role limits
 - [ ] 3.8 Technician assignment, My Jobs board, job board filters and search
 - [ ] 3.9 Diagnosis, procedure notes, customer approval, labor and additional charges
