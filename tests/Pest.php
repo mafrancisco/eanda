@@ -5,10 +5,13 @@ use App\Models\Branch;
 use App\Models\Organization;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)->use(RefreshDatabase::class)->in('Feature');
+// Concurrency tests need committed data visible to child processes.
+pest()->extend(TestCase::class)->use(DatabaseTruncation::class)->in('Concurrency');
 
 /**
  * A seeded organization with two branches (A and B) and one user per role.

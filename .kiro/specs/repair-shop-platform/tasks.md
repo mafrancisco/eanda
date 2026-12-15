@@ -39,8 +39,8 @@ Legend: `[ ]` open, `[x]` done. Requirement IDs refer to `requirements.md`. Each
 
 ## Phase 3: Core business operations (R4, R5, R6, R11)
 
-- [ ] 3.1 Migrations and factories: customers, device brands and models, devices, product categories, products, compatibilities, service categories, services, packages, repair tables, warranties
-- [ ] 3.2 `DocumentNumberService` with concurrency test
+- [x] 3.1 Migrations and factories: customers, device brands and models, devices, product categories, products, compatibilities, service categories, services, packages, repair tables, warranties
+- [x] 3.2 `DocumentNumberService` with concurrency test
 - [ ] 3.3 Customer module: CRUD, search, duplicate warning, profile with history tabs
 - [ ] 3.4 Product catalog and categories (stock is Phase 4)
 - [ ] 3.5 Service catalog and packages
