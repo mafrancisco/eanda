@@ -28,6 +28,10 @@ use Illuminate\Support\Carbon;
  * @property int $received_by
  * @property int|null $technician_id
  * @property string $priority
+ * @property array<string, mixed>|null $business_snapshot
+ * @property array<string, mixed>|null $customer_snapshot
+ * @property array<string, mixed>|null $branch_snapshot
+ * @property int $warranty_days
  * @property string|null $device_passcode
  * @property numeric-string $balance
  * @property string $down_payment
@@ -40,13 +44,13 @@ class RepairJob extends Model
     /** @use HasFactory<RepairJobFactory> */
     use Auditable, BelongsToBranch, BelongsToOrganization, HasFactory, SoftDeletes;
 
-    protected $fillable = ['branch_id', 'tracking_number', 'customer_id', 'device_id', 'transaction_id', 'original_repair_job_id', 'received_by', 'technician_id', 'status_code', 'received_at', 'estimated_completion_at', 'completed_at', 'released_at', 'reported_problem', 'device_condition', 'physical_damage', 'accessories_received', 'device_passcode', 'initial_diagnosis', 'estimated_cost', 'approved_estimate', 'down_payment', 'balance', 'warranty_days', 'priority', 'customer_snapshot', 'branch_snapshot'];
+    protected $fillable = ['branch_id', 'tracking_number', 'customer_id', 'device_id', 'transaction_id', 'original_repair_job_id', 'received_by', 'technician_id', 'status_code', 'received_at', 'estimated_completion_at', 'completed_at', 'released_at', 'reported_problem', 'device_condition', 'physical_damage', 'accessories_received', 'device_passcode', 'initial_diagnosis', 'estimated_cost', 'approved_estimate', 'down_payment', 'balance', 'warranty_days', 'priority', 'customer_snapshot', 'branch_snapshot', 'business_snapshot'];
 
     protected $hidden = ['device_passcode'];
 
     protected function casts(): array
     {
-        return ['received_at' => 'datetime', 'estimated_completion_at' => 'datetime', 'completed_at' => 'datetime', 'released_at' => 'datetime', 'device_passcode' => 'encrypted', 'estimated_cost' => 'decimal:2', 'approved_estimate' => 'decimal:2', 'down_payment' => 'decimal:2', 'balance' => 'decimal:2', 'customer_snapshot' => 'array', 'branch_snapshot' => 'array'];
+        return ['received_at' => 'datetime', 'estimated_completion_at' => 'datetime', 'completed_at' => 'datetime', 'released_at' => 'datetime', 'device_passcode' => 'encrypted', 'estimated_cost' => 'decimal:2', 'approved_estimate' => 'decimal:2', 'down_payment' => 'decimal:2', 'balance' => 'decimal:2', 'customer_snapshot' => 'array', 'branch_snapshot' => 'array', 'business_snapshot' => 'array'];
     }
 
     /**

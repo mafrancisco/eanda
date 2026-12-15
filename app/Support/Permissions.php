@@ -49,6 +49,7 @@ final class Permissions
                 'repairs.cancel' => 'Cancel repair jobs before work starts',
                 'repairs.cancel-started' => 'Cancel repair jobs after work has started',
                 'repairs.view-device-credentials' => 'Reveal the device passcode (every reveal is audited)',
+                'repairs.print' => 'Print service orders and claim stubs',
                 'repairs.diagnose' => 'Record diagnoses and procedure notes',
                 'repairs.record-labor' => 'Add labor and additional charges from the service catalog',
                 'repairs.custom-charges' => 'Add custom (non-catalog) charges to a repair',
@@ -102,10 +103,10 @@ final class Permissions
                 'repairs.update-status', 'repairs.cancel', 'repairs.cancel-started', 'repairs.release', 'repairs.override-balance',
                 'repairs.diagnose', 'repairs.record-labor', 'repairs.custom-charges', 'repairs.approve-estimate', 'prices.override',
                 'repairs.view-device-credentials',
-                'warranties.lookup', 'warranties.manage',
+                'warranties.lookup', 'warranties.manage', 'repairs.print',
             ],
-            RoleName::Cashier->value => ['customers.view', 'customers.create', 'customers.update', 'products.view', 'services.view', 'repairs.view', 'repairs.view-all', 'repairs.create', 'repairs.send-to-diagnosis', 'repairs.cancel', 'repairs.release', 'repairs.approve-estimate', 'warranties.lookup'],
-            RoleName::Technician->value => ['customers.view', 'products.view', 'services.view', 'repairs.view', 'repairs.work-status', 'repairs.diagnose', 'repairs.record-labor', 'repairs.view-device-credentials', 'warranties.lookup'],
+            RoleName::Cashier->value => ['customers.view', 'customers.create', 'customers.update', 'products.view', 'services.view', 'repairs.view', 'repairs.view-all', 'repairs.create', 'repairs.send-to-diagnosis', 'repairs.cancel', 'repairs.release', 'repairs.approve-estimate', 'warranties.lookup', 'repairs.print'],
+            RoleName::Technician->value => ['customers.view', 'products.view', 'services.view', 'repairs.view', 'repairs.work-status', 'repairs.diagnose', 'repairs.record-labor', 'repairs.view-device-credentials', 'warranties.lookup', 'repairs.print'],
             RoleName::InventoryStaff->value => ['products.view', 'products.manage', 'products.view-cost'],
         ];
     }

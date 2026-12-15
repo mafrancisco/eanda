@@ -62,6 +62,16 @@ class RepairJobPolicy
         return $job->device_passcode === null ? Response::denyAsNotFound() : Response::allow();
     }
 
+    public function print(User $user, RepairJob $job): Response
+    {
+        $view = $this->view($user, $job);
+        if ($view->denied()) {
+            return $view;
+        }
+
+        return $user->can('repairs.print') ? Response::allow() : Response::deny();
+    }
+
     public function diagnose(User $user, RepairJob $job): Response
     {
         return $this->onOpenJob($user, $job, 'repairs.diagnose');

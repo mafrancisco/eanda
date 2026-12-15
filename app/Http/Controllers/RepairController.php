@@ -24,6 +24,7 @@ use App\Services\AuditLogger;
 use App\Services\BranchContext;
 use App\Services\RepairIntakeService;
 use App\Services\RepairTotals;
+use App\Services\SettingsService;
 use App\Services\WarrantyService;
 use App\Support\RepairRow;
 use App\Support\RepairWorkflow;
@@ -239,6 +240,7 @@ class RepairController extends Controller
                 'conditions' => $w->conditions,
                 'voided_reason' => $w->voided_reason,
             ] : null,
+            'paperSize' => (string) app(SettingsService::class)->get($user->organization, 'receipt.paper_size', '80mm'),
             'release' => [
                 'warranty_days' => $this->warranties->daysFor($repair),
                 'can_set_warranty' => $user->can('warranties.manage'),
@@ -248,6 +250,7 @@ class RepairController extends Controller
                     ->map(fn (Service $svc) => ['id' => $svc->id, 'label' => "{$svc->code} · {$svc->name}", 'price' => $svc->standard_price])->values()
                 : [],
             'can' => [
+                'print' => $user->can('print', $repair),
                 'viewPasscode' => $repair->device_passcode !== null && $user->can('viewPasscode', $repair),
                 'diagnose' => $user->can('diagnose', $repair),
                 'recordCharges' => $user->can('recordCharges', $repair),

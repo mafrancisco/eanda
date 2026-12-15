@@ -234,7 +234,10 @@ it('searches by tracking number, customer, phone, IMEI and model and filters by 
     $customer = Customer::factory()->create(['organization_id' => $orgId, 'full_name' => 'Zed Zamora', 'phone_normalized' => '09175551234']);
     $device = Device::factory()->create(['customer_id' => $customer->id, 'imei' => '111122223333444', 'model_text' => 'Nova 9']);
     $target = RepairJob::factory()->create(['branch_id' => $this->s->a->id, 'customer_id' => $customer->id, 'device_id' => $device->id, 'tracking_number' => 'AAA-RJ-260101-0042', 'status_code' => 'in_progress']);
-    RepairJob::factory()->create(['branch_id' => $this->s->a->id]);
+    // Fixed values, so random factory data can never match one of the search terms below.
+    $otherCustomer = Customer::factory()->create(['organization_id' => $orgId, 'full_name' => 'Other Person', 'phone_normalized' => '09180000000']);
+    $otherDevice = Device::factory()->create(['customer_id' => $otherCustomer->id, 'imei' => '999900001111222', 'serial_number' => 'OTHER-1', 'brand_text' => 'Acme', 'model_text' => 'Brick']);
+    RepairJob::factory()->create(['branch_id' => $this->s->a->id, 'customer_id' => $otherCustomer->id, 'device_id' => $otherDevice->id, 'tracking_number' => 'AAA-RJ-260101-0099']);
 
     foreach (['0042', 'Zamora', '917 555', '111122223333', 'Nova'] as $term) {
         $this->actingAs($this->s->owner)->get(route('repairs.index', ['search' => $term]))

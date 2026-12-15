@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Printer } from '@lucide/vue';
 import FormField from '@/components/app/FormField.vue';
 import NativeSelect from '@/components/app/NativeSelect.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
@@ -17,6 +18,7 @@ import {
     assign as assignRoute,
     index,
     show,
+    print as printRoute,
     status as statusRoute,
 } from '@/routes/repairs';
 import { store as approvalStore } from '@/routes/repairs/approval';
@@ -71,6 +73,7 @@ const props = defineProps<{
     can: {
         overrideBalance: boolean;
         assign: boolean;
+        print: boolean;
         viewPasscode: boolean;
         diagnose: boolean;
         recordCharges: boolean;
@@ -103,6 +106,7 @@ const props = defineProps<{
         balance: string;
     };
     needs_reapproval: boolean;
+    paperSize: string;
     claim_of: { id: number; tracking_number: string } | null;
     warranty: {
         state: 'covered' | 'expired' | 'voided';
@@ -198,6 +202,37 @@ function changeStatus(): void {
             :description="`${job.branch} · received ${formatDateTime(job.received_at)} by ${job.received_by}`"
         >
             <template #actions>
+                <template v-if="can.print">
+                    <Button variant="outline" size="sm" as-child>
+                        <a
+                            :href="
+                                printRoute.url(
+                                    {
+                                        repair: job.id,
+                                        document: 'service-order',
+                                    },
+                                    { query: { size: paperSize } },
+                                )
+                            "
+                            target="_blank"
+                            rel="noopener"
+                            ><Printer /> Service order</a
+                        >
+                    </Button>
+                    <Button variant="outline" size="sm" as-child>
+                        <a
+                            :href="
+                                printRoute.url(
+                                    { repair: job.id, document: 'claim-stub' },
+                                    { query: { size: paperSize } },
+                                )
+                            "
+                            target="_blank"
+                            rel="noopener"
+                            ><Printer /> Claim stub</a
+                        >
+                    </Button>
+                </template>
                 <span
                     v-if="job.priority === 'urgent'"
                     class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800 dark:bg-red-500/15 dark:text-red-300"

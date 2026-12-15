@@ -17,6 +17,7 @@ use App\Http\Controllers\Catalog\ServicePackageController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\RepairController;
+use App\Http\Controllers\RepairPrintController;
 use App\Http\Controllers\RepairWorkController;
 use App\Http\Controllers\WarrantyController;
 use Illuminate\Support\Facades\Route;
@@ -36,6 +37,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('repairs/mine', [RepairController::class, 'mine'])->name('repairs.mine');
     Route::get('repairs/customers', [RepairController::class, 'customers'])->name('repairs.customers');
+    Route::get('repairs/{repair}/print/{document}', [RepairPrintController::class, 'show'])->name('repairs.print');
     Route::post('repairs/{repair}/passcode', [RepairController::class, 'revealPasscode'])->middleware('throttle:10,1')->name('repairs.passcode.reveal');
     Route::patch('repairs/{repair}/technician', [RepairController::class, 'assign'])->name('repairs.assign');
     Route::post('repairs/{repair}/diagnoses', [RepairWorkController::class, 'diagnose'])->name('repairs.diagnoses.store');
