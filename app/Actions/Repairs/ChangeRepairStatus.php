@@ -7,6 +7,7 @@ use App\Models\RepairJob;
 use App\Models\RepairStatusHistory;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\WarrantyService;
 use App\Support\RepairWorkflow;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -19,11 +20,11 @@ use Illuminate\Validation\ValidationException;
  */
 class ChangeRepairStatus
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly WarrantyService $warranties) {}
 
     /**
      * @param  RepairStatus  $expectedFrom  status the user saw. A mismatch means someone else changed the job.
-     * @param  array{confirm_name?: ?string, override_balance?: bool}  $options
+     * @param  array<string, mixed>  $options  confirm_name, override_balance, warranty_days (needs warranties.manage)
      */
     public function handle(
         User $actor,
@@ -95,6 +96,11 @@ class ChangeRepairStatus
                 'remarks' => $remarks !== null ? mb_substr($remarks, 0, 500) : null,
             ]))->forceFill(['organization_id' => $locked->organization_id])->save();
 
+            if ($to === RepairStatus::Released) {
+                $days = isset($options['warranty_days']) && $actor->can('warranties.manage') ? (int) $options['warranty_days'] : null;
+                $this->warranties->issue($locked, $days);
+            }
+
             $this->audit->record(
                 'repair_job.status_changed',
                 $locked,
@@ -112,7 +118,7 @@ class ChangeRepairStatus
      * Release rules: the customer must be named, and the balance paid unless
      * a user with the override permission gives a reason.
      *
-     * @param  array{confirm_name?: ?string, override_balance?: bool}  $options
+     * @param  array<string, mixed>  $options
      * @return string|null the override reason when the balance was waived
      */
     private function checkRelease(User $actor, RepairJob $job, ?string $remarks, array $options): ?string

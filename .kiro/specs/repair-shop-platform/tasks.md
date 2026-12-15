@@ -49,7 +49,7 @@ Legend: `[ ]` open, `[x]` done. Requirement IDs refer to `requirements.md`. Each
 - [x] 3.8 Technician assignment, My Jobs board, job board filters and search
 - [x] 3.9 Diagnosis, procedure notes, customer approval, labor and additional charges
 - [x] 3.10 Passcode reveal gating and audit
-- [ ] 3.11 Warranty creation on release, lookup page, claim job creation
+- [x] 3.11 Warranty creation on release, lookup page, claim job creation
 - [ ] 3.12 Printables: service order, claim stub (58 mm, 80 mm, A4) using snapshots
 - [ ] 3.13 Repair notifications (assigned, status, ready) via notification center skeleton
 - [ ] 3.14 Demo seeder: customers, devices, repairs in all statuses

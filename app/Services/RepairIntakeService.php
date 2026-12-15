@@ -57,6 +57,7 @@ class RepairIntakeService
                     'device_id' => $device->id,
                     'received_by' => $actor->id,
                     'technician_id' => $data['technician_id'] ?? null,
+                    'original_repair_job_id' => $data['original_repair_job_id'] ?? null,
                     'status_code' => RepairStatus::Received->value,
                     'received_at' => now(),
                     'estimated_completion_at' => $data['estimated_completion_at'] ?? null,
@@ -69,7 +70,7 @@ class RepairIntakeService
                     'estimated_cost' => $estimate,
                     'down_payment' => '0.00',
                     'balance' => $estimate,
-                    'warranty_days' => (int) $this->settings->get($branch->organization_id, 'operations.default_warranty_days', 30),
+                    'warranty_days' => (int) ($data['warranty_days'] ?? $this->settings->get($branch->organization_id, 'operations.default_warranty_days', 30)),
                     'priority' => $data['priority'] ?? 'normal',
                     'customer_snapshot' => $customer->only(['id', 'customer_code', 'full_name', 'phone', 'email', 'address']),
                     'branch_snapshot' => $branch->only(['id', 'code', 'name', 'address', 'phone']),
@@ -82,7 +83,7 @@ class RepairIntakeService
                     'previous_status' => null,
                     'new_status' => RepairStatus::Received->value,
                     'changed_by' => $actor->id,
-                    'remarks' => 'Device received',
+                    'remarks' => isset($data['original_repair_job_id']) ? 'Warranty claim' : 'Device received',
                 ]))->forceFill(['organization_id' => $branch->organization_id])->save();
 
                 foreach (array_slice($photos, 0, self::MAX_PHOTOS) as $file) {

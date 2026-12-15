@@ -46,6 +46,8 @@ class SettingsService
             'operations' => [
                 'operating_hours' => $hours,
                 'default_warranty_days' => 30,
+                'warranty_coverage' => 'Repair workmanship and replaced parts for the repair listed on this job.',
+                'warranty_conditions' => 'Void if the device shows physical or liquid damage, or was opened or repaired by anyone else after release.',
             ],
         ];
     }

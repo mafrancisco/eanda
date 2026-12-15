@@ -16,6 +16,7 @@ import { show as customerShow } from '@/routes/customers';
 import {
     assign as assignRoute,
     index,
+    show,
     status as statusRoute,
 } from '@/routes/repairs';
 import { store as approvalStore } from '@/routes/repairs/approval';
@@ -102,6 +103,17 @@ const props = defineProps<{
         balance: string;
     };
     needs_reapproval: boolean;
+    claim_of: { id: number; tracking_number: string } | null;
+    warranty: {
+        state: 'covered' | 'expired' | 'voided';
+        days_remaining: number | null;
+        start_date: string;
+        end_date: string;
+        coverage: string;
+        conditions: string | null;
+        voided_reason: string | null;
+    } | null;
+    release: { warranty_days: number; can_set_warranty: boolean };
     services: { id: number; label: string; price: string }[];
     technicians: { value: number; label: string }[];
     photos: {
@@ -130,6 +142,7 @@ const form = useForm({
     remarks: '',
     confirm_name: '',
     override_balance: false,
+    warranty_days: null as number | null,
 });
 
 const chosen = computed(() =>
@@ -165,7 +178,13 @@ function changeStatus(): void {
     form.patch(statusRoute.url(props.job.id), {
         preserveScroll: true,
         onSuccess: () =>
-            form.reset('status', 'remarks', 'confirm_name', 'override_balance'),
+            form.reset(
+                'status',
+                'remarks',
+                'confirm_name',
+                'override_balance',
+                'warranty_days',
+            ),
     });
 }
 </script>
@@ -187,6 +206,47 @@ function changeStatus(): void {
                 <RepairStatusBadge :status="job.status" />
             </template>
         </PageHeader>
+
+        <p v-if="claim_of" class="text-sm">
+            Warranty claim for job
+            <Link
+                :href="show(claim_of.id)"
+                class="font-medium hover:underline"
+                >{{ claim_of.tracking_number }}</Link
+            >. No charge applies to covered work.
+        </p>
+
+        <Card v-if="warranty">
+            <CardHeader
+                ><CardTitle class="text-base">Warranty</CardTitle></CardHeader
+            >
+            <CardContent class="space-y-1 text-sm">
+                <p class="font-medium">
+                    <template v-if="warranty.state === 'covered'"
+                        >Covered until {{ formatDate(warranty.end_date) }} ({{
+                            warranty.days_remaining === 0
+                                ? 'ends today'
+                                : `${warranty.days_remaining} days left`
+                        }})</template
+                    >
+                    <template v-else-if="warranty.state === 'expired'"
+                        >Expired on
+                        {{ formatDate(warranty.end_date) }}</template
+                    >
+                    <template v-else
+                        >Voided{{
+                            warranty.voided_reason
+                                ? `: ${warranty.voided_reason}`
+                                : ''
+                        }}</template
+                    >
+                </p>
+                <p>{{ warranty.coverage }}</p>
+                <p v-if="warranty.conditions" class="text-muted-foreground">
+                    {{ warranty.conditions }}
+                </p>
+            </CardContent>
+        </Card>
 
         <div class="grid gap-4 lg:grid-cols-3">
             <Card>
@@ -370,6 +430,22 @@ function changeStatus(): void {
                                 id="confirm_name"
                                 v-model="form.confirm_name"
                                 autocomplete="off"
+                            />
+                        </FormField>
+                        <FormField
+                            v-if="release.can_set_warranty"
+                            label="Warranty days for this release"
+                            for="warranty_days"
+                            :error="form.errors.warranty_days"
+                            :hint="`Leave empty to use ${release.warranty_days} days. Enter 0 for no warranty.`"
+                        >
+                            <Input
+                                id="warranty_days"
+                                v-model="form.warranty_days"
+                                type="number"
+                                min="0"
+                                max="3650"
+                                class="w-40"
                             />
                         </FormField>
                         <p

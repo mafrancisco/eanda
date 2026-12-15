@@ -76,6 +76,12 @@ class RepairJob extends Model
         return bccomp($approved, $current, 2) !== 0;
     }
 
+    /** @return BelongsTo<RepairJob, $this> */
+    public function originalJob(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'original_repair_job_id');
+    }
+
     /** @return BelongsTo<Customer, $this> */
     public function customer(): BelongsTo
     {

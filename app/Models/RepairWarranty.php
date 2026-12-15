@@ -7,7 +7,19 @@ use App\Models\Concerns\BelongsToBranch;
 use App\Models\Concerns\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $repair_job_id
+ * @property int $device_id
+ * @property Carbon $start_date
+ * @property Carbon $end_date
+ * @property string $status
+ * @property string $coverage
+ * @property string|null $conditions
+ * @property string|null $voided_reason
+ */
 class RepairWarranty extends Model
 {
     use Auditable, BelongsToBranch, BelongsToOrganization;

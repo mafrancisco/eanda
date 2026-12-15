@@ -24,6 +24,7 @@ use App\Services\AuditLogger;
 use App\Services\BranchContext;
 use App\Services\RepairIntakeService;
 use App\Services\RepairTotals;
+use App\Services\WarrantyService;
 use App\Support\RepairRow;
 use App\Support\RepairWorkflow;
 use App\Support\Technicians;
@@ -42,6 +43,7 @@ class RepairController extends Controller
         private readonly RepairIntakeService $intake,
         private readonly BranchContext $context,
         private readonly RepairTotals $totals,
+        private readonly WarrantyService $warranties,
     ) {}
 
     public function index(Request $request): Response
@@ -173,7 +175,7 @@ class RepairController extends Controller
 
         $repair->load([
             'customer', 'device', 'technician:id,name', 'receiver:id,name', 'branch:id,code,name',
-            'photos', 'statusHistories.changedBy:id,name', 'diagnoses', 'labor',
+            'photos', 'statusHistories.changedBy:id,name', 'diagnoses', 'labor', 'warranties', 'originalJob:id,tracking_number',
         ]);
         $user = $request->user();
 
@@ -228,6 +230,19 @@ class RepairController extends Controller
                 'balance' => $repair->balance,
             ],
             'needs_reapproval' => $repair->needsReapproval(),
+            'claim_of' => $repair->originalJob ? ['id' => $repair->originalJob->id, 'tracking_number' => $repair->originalJob->tracking_number] : null,
+            'warranty' => ($w = $repair->warranties->sortByDesc('id')->first()) ? [
+                ...$this->warranties->state($w, now($user->organization->timezone)->toDateString()),
+                'start_date' => $w->start_date->toDateString(),
+                'end_date' => $w->end_date->toDateString(),
+                'coverage' => $w->coverage,
+                'conditions' => $w->conditions,
+                'voided_reason' => $w->voided_reason,
+            ] : null,
+            'release' => [
+                'warranty_days' => $this->warranties->daysFor($repair),
+                'can_set_warranty' => $user->can('warranties.manage'),
+            ],
             'services' => $user->can('recordCharges', $repair)
                 ? Service::query()->where('is_active', true)->orderBy('name')->get(['id', 'code', 'name', 'standard_price'])
                     ->map(fn (Service $svc) => ['id' => $svc->id, 'label' => "{$svc->code} · {$svc->name}", 'price' => $svc->standard_price])->values()
@@ -271,7 +286,11 @@ class RepairController extends Controller
             RepairStatus::from($request->input('status')),
             $request->input('remarks'),
             RepairStatus::from($request->input('from')),
-            ['confirm_name' => $request->input('confirm_name'), 'override_balance' => $request->boolean('override_balance')],
+            [
+                'confirm_name' => $request->input('confirm_name'),
+                'override_balance' => $request->boolean('override_balance'),
+                'warranty_days' => $request->filled('warranty_days') ? $request->integer('warranty_days') : null,
+            ],
         );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Status updated.')]);

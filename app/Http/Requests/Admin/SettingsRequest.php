@@ -55,6 +55,8 @@ class SettingsRequest extends FormRequest
             'operations' => [
                 ...$this->operatingHoursRules('operating_hours', required: true),
                 'default_warranty_days' => ['required', 'integer', 'min:0', 'max:3650'],
+                'warranty_coverage' => ['nullable', 'string', 'max:1000'],
+                'warranty_conditions' => ['nullable', 'string', 'max:1000'],
             ],
             default => abort(404),
         };

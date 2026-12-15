@@ -33,3 +33,5 @@
 | Q10 | Retention policy for device passcodes and customer data under the Philippine Data Privacy Act?                                        | Passcode cleared on release or cancellation. Other data kept until owner decides. |
 | Q11 | Any existing data to import (customers, products, stock)?                                                                             | None. Start fresh with seeders.                                                   |
 | Q12 | Which Node version should I use? Installed is Node 25 (non-LTS).                                                                      | Switch to Node 22 or 24 LTS through nvm if available.                             |
+
+| Q13 | Should warranty lookup find warranties issued at other branches? | Assumed no. Lookup follows the user's branch access like every other record. Owner and Super Admin see all branches. Change if customers should be served across branches. |

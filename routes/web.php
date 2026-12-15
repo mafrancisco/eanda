@@ -18,6 +18,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\RepairController;
 use App\Http\Controllers\RepairWorkController;
+use App\Http\Controllers\WarrantyController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
@@ -44,6 +45,15 @@ Route::middleware('auth')->group(function () {
     Route::patch('repairs/{repair}/status', [RepairController::class, 'changeStatus'])->name('repairs.status');
     Route::get('repairs/{repair}/photos/{photo}', [RepairController::class, 'photo'])->whereNumber('photo')->name('repairs.photos.show');
     Route::resource('repairs', RepairController::class)->only(['index', 'create', 'store', 'show']);
+
+    Route::middleware('can:warranties.lookup')->group(function () {
+        Route::get('warranties', [WarrantyController::class, 'index'])->name('warranties.index');
+        Route::post('warranties/{warranty}/claim', [WarrantyController::class, 'claim'])->name('warranties.claim');
+    });
+    Route::middleware('can:warranties.manage')->group(function () {
+        Route::post('warranties/{warranty}/void', [WarrantyController::class, 'invalidate'])->name('warranties.invalidate');
+        Route::post('warranties/{warranty}/extend', [WarrantyController::class, 'extend'])->name('warranties.extend');
+    });
 
     Route::prefix('catalog')->name('catalog.')->group(function () {
         Route::middleware('can:products.view')->group(function () {

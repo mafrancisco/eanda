@@ -56,6 +56,10 @@ final class Permissions
                 'repairs.release' => 'Hand the repaired device to the customer',
                 'repairs.override-balance' => 'Release a device with an unpaid balance (with a reason)',
             ],
+            'Warranties' => [
+                'warranties.lookup' => 'Look up repair warranties and start warranty claims',
+                'warranties.manage' => 'Void or extend warranties and set warranty days on release',
+            ],
             'Pricing' => [
                 'prices.override' => 'Change a catalog price when adding a line',
             ],
@@ -98,9 +102,10 @@ final class Permissions
                 'repairs.update-status', 'repairs.cancel', 'repairs.cancel-started', 'repairs.release', 'repairs.override-balance',
                 'repairs.diagnose', 'repairs.record-labor', 'repairs.custom-charges', 'repairs.approve-estimate', 'prices.override',
                 'repairs.view-device-credentials',
+                'warranties.lookup', 'warranties.manage',
             ],
-            RoleName::Cashier->value => ['customers.view', 'customers.create', 'customers.update', 'products.view', 'services.view', 'repairs.view', 'repairs.view-all', 'repairs.create', 'repairs.send-to-diagnosis', 'repairs.cancel', 'repairs.release', 'repairs.approve-estimate'],
-            RoleName::Technician->value => ['customers.view', 'products.view', 'services.view', 'repairs.view', 'repairs.work-status', 'repairs.diagnose', 'repairs.record-labor', 'repairs.view-device-credentials'],
+            RoleName::Cashier->value => ['customers.view', 'customers.create', 'customers.update', 'products.view', 'services.view', 'repairs.view', 'repairs.view-all', 'repairs.create', 'repairs.send-to-diagnosis', 'repairs.cancel', 'repairs.release', 'repairs.approve-estimate', 'warranties.lookup'],
+            RoleName::Technician->value => ['customers.view', 'products.view', 'services.view', 'repairs.view', 'repairs.work-status', 'repairs.diagnose', 'repairs.record-labor', 'repairs.view-device-credentials', 'warranties.lookup'],
             RoleName::InventoryStaff->value => ['products.view', 'products.manage', 'products.view-cost'],
         ];
     }

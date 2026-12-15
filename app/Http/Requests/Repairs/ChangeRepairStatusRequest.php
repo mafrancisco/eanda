@@ -25,6 +25,7 @@ class ChangeRepairStatusRequest extends FormRequest
             'remarks' => ['nullable', 'string', 'max:500'],
             'confirm_name' => ['nullable', 'string', 'max:255'],
             'override_balance' => ['sometimes', 'boolean'],
+            'warranty_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
         ];
     }
 }

@@ -3,6 +3,7 @@ import {
     Building2,
     Contact,
     ClipboardList,
+    ShieldCheck,
     Smartphone,
     Wrench,
     History,
@@ -19,6 +20,7 @@ import { index as productsIndex } from '@/routes/catalog/products';
 import { index as servicesIndex } from '@/routes/catalog/services';
 import { index as customersIndex } from '@/routes/customers';
 import { index as repairsIndex, mine as repairsMine } from '@/routes/repairs';
+import { index as warrantiesIndex } from '@/routes/warranties';
 import { index as loginHistoryIndex } from '@/routes/admin/login-history';
 import { index as rolesIndex } from '@/routes/admin/roles';
 import { edit as settingsEdit } from '@/routes/admin/settings';
@@ -48,6 +50,12 @@ export const navigation: NavGroup[] = [
                 href: repairsIndex(),
                 icon: Smartphone,
                 permission: 'repairs.view',
+            },
+            {
+                title: 'Warranties',
+                href: warrantiesIndex(),
+                icon: ShieldCheck,
+                permission: 'warranties.lookup',
             },
             {
                 title: 'Customers',

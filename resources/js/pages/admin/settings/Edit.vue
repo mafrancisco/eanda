@@ -74,6 +74,8 @@ const form = useForm<Record<string, any>>(
           ? {
                 operating_hours: cloneJson(v.operating_hours) as OperatingHours,
                 default_warranty_days: v.default_warranty_days,
+                warranty_coverage: v.warranty_coverage ?? '',
+                warranty_conditions: v.warranty_conditions ?? '',
             }
           : { ...v },
 );
@@ -475,6 +477,34 @@ function submit(): void {
                                 min="0"
                                 max="3650"
                                 class="w-40"
+                            />
+                        </FormField>
+                        <FormField
+                            label="Warranty coverage text"
+                            for="warranty_coverage"
+                            :error="form.errors.warranty_coverage"
+                            hint="Printed on every new repair warranty."
+                        >
+                            <textarea
+                                id="warranty_coverage"
+                                v-model="form.warranty_coverage"
+                                rows="2"
+                                maxlength="1000"
+                                class="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                            />
+                        </FormField>
+                        <FormField
+                            label="Warranty conditions text"
+                            for="warranty_conditions"
+                            :error="form.errors.warranty_conditions"
+                            hint="For example what voids the warranty."
+                        >
+                            <textarea
+                                id="warranty_conditions"
+                                v-model="form.warranty_conditions"
+                                rows="3"
+                                maxlength="1000"
+                                class="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                             />
                         </FormField>
                         <div class="grid gap-2">
