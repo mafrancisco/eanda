@@ -13,12 +13,31 @@ Multi-branch cellphone repair shop management system. Workspace: `/Users/mafranc
 - **Phase 3 (core business operations):** tasks 3.1 to 3.15 done. **Next: 3.16** (Phase 3 report). Before or with it, ask the owner about the missing `repairs.update` feature (see Open items).
 - 334 tests pass (about 50 s). See `git log` for the latest commit.
 - The dev database `eranon` holds only seeded demo data. Rebuild it any time with `php artisan migrate:fresh --seed` (about 5 s).
+- **Session 3 ended while waiting for the owner's answers about deployment** (see "Waiting on the owner"). The owner is switching to another Kiro account. Nothing has been installed on the production server yet.
 
-| Session | Work                      | Result                                       |
-| ------- | ------------------------- | -------------------------------------------- |
-| 1       | Phase 1 planning          | 8 deliverables in `docs/` and `.kiro/specs/` |
-| 2       | Phase 2 foundation        | Committed, 98 tests                          |
-| 3       | Phase 3 tasks 3.1 to 3.14 | Committed, 320 tests                         |
+| Session | Work                                                                | Result                                       |
+| ------- | ------------------------------------------------------------------- | -------------------------------------------- |
+| 1       | Phase 1 planning                                                    | 8 deliverables in `docs/` and `.kiro/specs/` |
+| 2       | Phase 2 foundation                                                  | Committed, 98 tests                          |
+| 3       | Phase 3 tasks 3.1 to 3.15, GitHub push, production server inspected | Committed and pushed, 334 tests              |
+
+## Waiting on the owner (ask these first next session)
+
+1. **Deployment choices** (the full plan is in `memory.local.md`):
+    - **Data on the server:** a) an empty system with one administrator account and a generated password saved in `memory.local.md` (recommended), or b) the demo data with every demo password replaced by one strong generated password. The demo password `password` must never reach a public server.
+    - **Branch to deploy:** `main` (recommended, with `orak` for ongoing work) or `orak` directly.
+    - **Elastic IP:** the owner has to attach one in the AWS console. Without it the IP changes on stop and start, and the HTTPS hostname breaks. The owner can also reply "go with defaults" (1a, `main`).
+2. **`repairs.update` (edit job details after intake):** add it before closing Phase 3, or record it as an open item in the 3.16 report.
+3. **Q13:** should warranty lookup work across branches?
+4. **The unused `repair_statuses` table:** wire it up for editable labels and colors, or drop it.
+
+## Git and GitHub
+
+- Remote `origin` is `https://github.com/mafrancisco/eanda.git`, a **public** repository. Push works over HTTPS with credentials saved in the macOS keychain. SSH keys for GitHub are not set up, and the `gh` CLI is not installed.
+- Branches: `main` (production line) and `orak` (working branch, checked out locally, tracking `origin/orak`). Work on `orak`.
+- **Never commit server addresses, SSH key names, AWS account details or passwords.** They belong in `memory.local.md`, which is git-ignored. Before pushing, scan with `git log -p | grep` for the IP and key name.
+- Before the first push, `git filter-repo` rewrote the two commits that had server details in `memory.md`. A local-only branch `backup/before-scrub` keeps the old history. **It contains the server details. Never push it.** Delete it (`git branch -D backup/before-scrub`) once the owner is happy.
+- `git filter-repo` is installed at `/opt/homebrew/bin/git-filter-repo`.
 
 ## Stack (approved)
 
@@ -124,10 +143,20 @@ php artisan audit:verify
 
 ## Environment
 
+- **Local preview:** `php artisan serve` then open http://localhost:8000 (demo logins above). Run `npm run build` first if frontend files changed. A server started by Kiro stops when the Kiro session ends.
 - macOS, zsh. PHP 8.5.0, Composer 2.9.2, Node 24.24.0 via `node@24` (Node 25 also installed, not used), MySQL 9.6 via Homebrew (`mysql -u root`, no password).
 - PHP extensions used: pdo_mysql, gd, mbstring, bcmath.
 - AWS CLI profiles on this Mac belong to other projects. Details are in `memory.local.md`. Do not touch their resources.
 
 ## Deployment
 
-Server and account details are kept in `memory.local.md`, which is git-ignored and exists only on the owner's Mac.
+- **Target:** one AWS EC2 server running Ubuntu 26.04 (small, under 1 GB RAM). SSH access only, with no AWS console access. Address, SSH command, server facts and the plan are in `memory.local.md` on the owner's Mac.
+- **Status:** inspected read-only on the last day of session 3. Nothing is installed yet. Waiting on the owner's answers above.
+- **Agreed approach:**
+    1. Harden: firewall for SSH, HTTP and HTTPS; fail2ban; unattended upgrades; 2 GB swap.
+    2. Install nginx, PHP 8.5 FPM, MySQL 8.4 (low-memory settings) and Composer.
+    3. Clone from GitHub, write a production `.env` (fresh key, debug off, secrets only on the server) and migrate.
+    4. Build assets on the Mac and copy them up, since the server has too little RAM to build.
+    5. HTTPS with Let's Encrypt on an sslip.io hostname until there is a domain.
+    6. A deploy script for updates.
+    - Production does not run the demo seeders (`DatabaseSeeder` skips them when `APP_ENV=production`), so an administrator account has to be created.
