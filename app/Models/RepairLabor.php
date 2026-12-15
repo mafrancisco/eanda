@@ -7,7 +7,12 @@ use App\Models\Concerns\BelongsToBranch;
 use App\Models\Concerns\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property Carbon $created_at
+ */
 class RepairLabor extends Model
 {
     use Auditable, BelongsToBranch, BelongsToOrganization;

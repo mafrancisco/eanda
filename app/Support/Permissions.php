@@ -48,8 +48,15 @@ final class Permissions
                 'repairs.send-to-diagnosis' => 'Send a received device to diagnosis',
                 'repairs.cancel' => 'Cancel repair jobs before work starts',
                 'repairs.cancel-started' => 'Cancel repair jobs after work has started',
+                'repairs.diagnose' => 'Record diagnoses and procedure notes',
+                'repairs.record-labor' => 'Add labor and additional charges from the service catalog',
+                'repairs.custom-charges' => 'Add custom (non-catalog) charges to a repair',
+                'repairs.approve-estimate' => 'Record customer re-approval after the estimate changed',
                 'repairs.release' => 'Hand the repaired device to the customer',
                 'repairs.override-balance' => 'Release a device with an unpaid balance (with a reason)',
+            ],
+            'Pricing' => [
+                'prices.override' => 'Change a catalog price when adding a line',
             ],
             'Catalog' => [
                 'products.view' => 'View products, prices and compatible devices',
@@ -88,9 +95,10 @@ final class Permissions
                 'products.view', 'products.view-cost', 'services.view',
                 'repairs.view', 'repairs.view-all', 'repairs.create', 'repairs.assign',
                 'repairs.update-status', 'repairs.cancel', 'repairs.cancel-started', 'repairs.release', 'repairs.override-balance',
+                'repairs.diagnose', 'repairs.record-labor', 'repairs.custom-charges', 'repairs.approve-estimate', 'prices.override',
             ],
-            RoleName::Cashier->value => ['customers.view', 'customers.create', 'customers.update', 'products.view', 'services.view', 'repairs.view', 'repairs.view-all', 'repairs.create', 'repairs.send-to-diagnosis', 'repairs.cancel', 'repairs.release'],
-            RoleName::Technician->value => ['customers.view', 'products.view', 'services.view', 'repairs.view', 'repairs.work-status'],
+            RoleName::Cashier->value => ['customers.view', 'customers.create', 'customers.update', 'products.view', 'services.view', 'repairs.view', 'repairs.view-all', 'repairs.create', 'repairs.send-to-diagnosis', 'repairs.cancel', 'repairs.release', 'repairs.approve-estimate'],
+            RoleName::Technician->value => ['customers.view', 'products.view', 'services.view', 'repairs.view', 'repairs.work-status', 'repairs.diagnose', 'repairs.record-labor'],
             RoleName::InventoryStaff->value => ['products.view', 'products.manage', 'products.view-cost'],
         ];
     }

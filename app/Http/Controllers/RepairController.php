@@ -13,12 +13,16 @@ use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Device;
 use App\Models\DeviceBrand;
+use App\Models\RepairDiagnosis;
 use App\Models\RepairJob;
+use App\Models\RepairLabor;
 use App\Models\RepairPhoto;
 use App\Models\RepairStatusHistory;
+use App\Models\Service;
 use App\Models\User;
 use App\Services\BranchContext;
 use App\Services\RepairIntakeService;
+use App\Services\RepairTotals;
 use App\Support\RepairRow;
 use App\Support\RepairWorkflow;
 use App\Support\Technicians;
@@ -36,6 +40,7 @@ class RepairController extends Controller
     public function __construct(
         private readonly RepairIntakeService $intake,
         private readonly BranchContext $context,
+        private readonly RepairTotals $totals,
     ) {}
 
     public function index(Request $request): Response
@@ -167,7 +172,7 @@ class RepairController extends Controller
 
         $repair->load([
             'customer', 'device', 'technician:id,name', 'receiver:id,name', 'branch:id,code,name',
-            'photos', 'statusHistories.changedBy:id,name',
+            'photos', 'statusHistories.changedBy:id,name', 'diagnoses', 'labor',
         ]);
         $user = $request->user();
 
@@ -196,7 +201,42 @@ class RepairController extends Controller
                 'requires_remarks' => RepairStatus::from($repair->status_code)->requiresRemarks($t),
                 'is_release' => $t === RepairStatus::Released,
             ], RepairWorkflow::allowedFor($user, $repair)),
+            'diagnoses' => $repair->diagnoses->sortByDesc('id')->map(fn (RepairDiagnosis $d) => [
+                'id' => $d->id,
+                'diagnosis' => $d->diagnosis,
+                'procedure_notes' => $d->procedure_notes,
+                'recommended_action' => $d->recommended_action,
+                'estimated_cost' => $d->estimated_cost,
+                'approved_at' => $d->customer_approved_at?->toIso8601String(),
+                'approval_note' => $d->approval_note,
+                'at' => $d->created_at->toIso8601String(),
+                'by' => User::withoutGlobalScopes()->whereKey($d->technician_id)->value('name'),
+            ])->values(),
+            'charges' => $repair->labor->sortBy('id')->map(fn (RepairLabor $c) => [
+                'id' => $c->id,
+                'kind' => $c->kind,
+                'description' => $c->description,
+                'amount' => $c->amount,
+                'at' => $c->created_at->toIso8601String(),
+            ])->values(),
+            'totals' => [
+                'estimate' => $repair->estimated_cost,
+                'approved_estimate' => $repair->approved_estimate,
+                'charges' => $this->totals->charges($repair),
+                'down_payment' => $repair->down_payment,
+                'balance' => $repair->balance,
+            ],
+            'needs_reapproval' => $repair->needsReapproval(),
+            'services' => $user->can('recordCharges', $repair)
+                ? Service::query()->where('is_active', true)->orderBy('name')->get(['id', 'code', 'name', 'standard_price'])
+                    ->map(fn (Service $svc) => ['id' => $svc->id, 'label' => "{$svc->code} · {$svc->name}", 'price' => $svc->standard_price])->values()
+                : [],
             'can' => [
+                'diagnose' => $user->can('diagnose', $repair),
+                'recordCharges' => $user->can('recordCharges', $repair),
+                'customCharges' => $user->can('repairs.custom-charges'),
+                'overridePrice' => $user->can('prices.override'),
+                'approveEstimate' => $user->can('approveEstimate', $repair),
                 'overrideBalance' => $user->can('repairs.override-balance'),
                 'assign' => $user->can('repairs.assign') && ! RepairStatus::from($repair->status_code)->isTerminal(),
             ],

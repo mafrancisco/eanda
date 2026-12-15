@@ -4,6 +4,8 @@ import { KeyRound } from '@lucide/vue';
 import FormField from '@/components/app/FormField.vue';
 import NativeSelect from '@/components/app/NativeSelect.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
+import ChargesPanel from '@/components/repairs/ChargesPanel.vue';
+import DiagnosisPanel from '@/components/repairs/DiagnosisPanel.vue';
 import RepairStatusBadge from '@/components/app/RepairStatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,6 +18,7 @@ import {
     index,
     status as statusRoute,
 } from '@/routes/repairs';
+import { store as approvalStore } from '@/routes/repairs/approval';
 import { computed } from 'vue';
 
 type Status = { code: string; label: string; color: string };
@@ -64,7 +67,41 @@ const props = defineProps<{
         requires_remarks: boolean;
         is_release: boolean;
     })[];
-    can: { overrideBalance: boolean; assign: boolean };
+    can: {
+        overrideBalance: boolean;
+        assign: boolean;
+        diagnose: boolean;
+        recordCharges: boolean;
+        customCharges: boolean;
+        overridePrice: boolean;
+        approveEstimate: boolean;
+    };
+    diagnoses: {
+        id: number;
+        diagnosis: string;
+        procedure_notes: string | null;
+        recommended_action: string | null;
+        estimated_cost: string | null;
+        approved_at: string | null;
+        approval_note: string | null;
+        at: string;
+        by: string | null;
+    }[];
+    charges: {
+        id: number;
+        kind: string;
+        description: string;
+        amount: string;
+    }[];
+    totals: {
+        estimate: string;
+        approved_estimate: string | null;
+        charges: string;
+        down_payment: string;
+        balance: string;
+    };
+    needs_reapproval: boolean;
+    services: { id: number; label: string; price: string }[];
     technicians: { value: number; label: string }[];
     photos: {
         id: number;
@@ -106,6 +143,21 @@ const assignForm = useForm({
 function assign(): void {
     assignForm.patch(assignRoute.url(props.job.id), { preserveScroll: true });
 }
+
+const approvalForm = useForm({ note: '' });
+
+function approveEstimate(): void {
+    approvalForm.post(approvalStore.url(props.job.id), {
+        preserveScroll: true,
+        onSuccess: () => approvalForm.reset(),
+    });
+}
+
+const approving = computed(
+    () =>
+        props.job.status.code === 'awaiting_approval' &&
+        chosen.value?.code === 'in_progress',
+);
 
 function changeStatus(): void {
     form.from = props.job.status.code;
@@ -197,6 +249,46 @@ function changeStatus(): void {
                     </p>
                 </CardContent>
             </Card>
+        </div>
+
+        <div
+            v-if="needs_reapproval"
+            class="rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
+            role="alert"
+        >
+            <p class="font-medium">
+                The estimate changed from
+                {{ formatMoney(totals.approved_estimate) }} to
+                {{ formatMoney(totals.estimate) }} after the customer approved
+                it.
+            </p>
+            <p>
+                The job cannot be marked Ready for Pickup or released until the
+                customer approves again.
+            </p>
+            <form
+                v-if="can.approveEstimate"
+                class="mt-3 grid max-w-xl gap-2"
+                @submit.prevent="approveEstimate"
+            >
+                <FormField
+                    label="How did the customer approve?"
+                    for="approval_note"
+                    :error="approvalForm.errors.note"
+                    required
+                >
+                    <Input id="approval_note" v-model="approvalForm.note" />
+                </FormField>
+                <div>
+                    <Button
+                        type="submit"
+                        size="sm"
+                        :disabled="approvalForm.processing"
+                    >
+                        Record approval
+                    </Button>
+                </div>
+            </form>
         </div>
 
         <Card v-if="can.assign">
@@ -303,9 +395,12 @@ function changeStatus(): void {
                     <FormField
                         v-if="chosen"
                         :label="
-                            chosen.requires_remarks || form.override_balance
-                                ? 'Reason'
-                                : 'Remarks (optional)'
+                            approving
+                                ? 'How did the customer approve?'
+                                : chosen.requires_remarks ||
+                                    form.override_balance
+                                  ? 'Reason'
+                                  : 'Remarks (optional)'
                         "
                         for="remarks"
                         :error="form.errors.remarks"
@@ -334,6 +429,23 @@ function changeStatus(): void {
                 </form>
             </CardContent>
         </Card>
+
+        <DiagnosisPanel
+            :job-id="job.id"
+            :diagnoses="diagnoses"
+            :estimate="totals.estimate"
+            :can-diagnose="can.diagnose"
+        />
+
+        <ChargesPanel
+            :job-id="job.id"
+            :charges="charges"
+            :totals="totals"
+            :services="services"
+            :can-record="can.recordCharges"
+            :can-custom="can.customCharges"
+            :can-override-price="can.overridePrice"
+        />
 
         <Card>
             <CardHeader

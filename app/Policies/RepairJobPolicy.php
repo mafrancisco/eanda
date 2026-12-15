@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\RepairStatus;
 use App\Models\RepairJob;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
@@ -28,6 +29,38 @@ class RepairJobPolicy
         }
 
         return Response::allow();
+    }
+
+    /** Open jobs the user can see, with the given permission. */
+    private function onOpenJob(User $user, RepairJob $job, string $permission): Response
+    {
+        $view = $this->view($user, $job);
+        if ($view->denied()) {
+            return $view;
+        }
+        if (! $user->can($permission)) {
+            return Response::deny();
+        }
+        if (RepairStatus::from($job->status_code)->isTerminal()) {
+            return Response::deny(__('This job is closed.'));
+        }
+
+        return Response::allow();
+    }
+
+    public function diagnose(User $user, RepairJob $job): Response
+    {
+        return $this->onOpenJob($user, $job, 'repairs.diagnose');
+    }
+
+    public function recordCharges(User $user, RepairJob $job): Response
+    {
+        return $this->onOpenJob($user, $job, 'repairs.record-labor');
+    }
+
+    public function approveEstimate(User $user, RepairJob $job): Response
+    {
+        return $this->onOpenJob($user, $job, 'repairs.approve-estimate');
     }
 
     public function create(User $user): bool

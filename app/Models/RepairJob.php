@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property string $status_code
  * @property Carbon $received_at
  * @property string $estimated_cost
+ * @property string|null $approved_estimate
  * @property int $customer_id
  * @property int $device_id
  * @property int $received_by
@@ -39,13 +40,13 @@ class RepairJob extends Model
     /** @use HasFactory<RepairJobFactory> */
     use Auditable, BelongsToBranch, BelongsToOrganization, HasFactory, SoftDeletes;
 
-    protected $fillable = ['branch_id', 'tracking_number', 'customer_id', 'device_id', 'transaction_id', 'original_repair_job_id', 'received_by', 'technician_id', 'status_code', 'received_at', 'estimated_completion_at', 'completed_at', 'released_at', 'reported_problem', 'device_condition', 'physical_damage', 'accessories_received', 'device_passcode', 'initial_diagnosis', 'estimated_cost', 'down_payment', 'balance', 'warranty_days', 'priority', 'customer_snapshot', 'branch_snapshot'];
+    protected $fillable = ['branch_id', 'tracking_number', 'customer_id', 'device_id', 'transaction_id', 'original_repair_job_id', 'received_by', 'technician_id', 'status_code', 'received_at', 'estimated_completion_at', 'completed_at', 'released_at', 'reported_problem', 'device_condition', 'physical_damage', 'accessories_received', 'device_passcode', 'initial_diagnosis', 'estimated_cost', 'approved_estimate', 'down_payment', 'balance', 'warranty_days', 'priority', 'customer_snapshot', 'branch_snapshot'];
 
     protected $hidden = ['device_passcode'];
 
     protected function casts(): array
     {
-        return ['received_at' => 'datetime', 'estimated_completion_at' => 'datetime', 'completed_at' => 'datetime', 'released_at' => 'datetime', 'device_passcode' => 'encrypted', 'estimated_cost' => 'decimal:2', 'down_payment' => 'decimal:2', 'balance' => 'decimal:2', 'customer_snapshot' => 'array', 'branch_snapshot' => 'array'];
+        return ['received_at' => 'datetime', 'estimated_completion_at' => 'datetime', 'completed_at' => 'datetime', 'released_at' => 'datetime', 'device_passcode' => 'encrypted', 'estimated_cost' => 'decimal:2', 'approved_estimate' => 'decimal:2', 'down_payment' => 'decimal:2', 'balance' => 'decimal:2', 'customer_snapshot' => 'array', 'branch_snapshot' => 'array'];
     }
 
     /**
@@ -58,6 +59,21 @@ class RepairJob extends Model
         if (! $user->can('repairs.view-all')) {
             $query->where($query->qualifyColumn('technician_id'), $user->id);
         }
+    }
+
+    /** The customer approved an estimate, and the estimate has changed since. */
+    public function needsReapproval(): bool
+    {
+        if ($this->approved_estimate === null) {
+            return false;
+        }
+        /** @var numeric-string $current */
+        $current = (string) $this->estimated_cost;
+
+        /** @var numeric-string $approved */
+        $approved = $this->approved_estimate;
+
+        return bccomp($approved, $current, 2) !== 0;
     }
 
     /** @return BelongsTo<Customer, $this> */

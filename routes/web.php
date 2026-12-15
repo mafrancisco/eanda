@@ -17,6 +17,7 @@ use App\Http\Controllers\Catalog\ServicePackageController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\RepairController;
+use App\Http\Controllers\RepairWorkController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
@@ -35,6 +36,10 @@ Route::middleware('auth')->group(function () {
     Route::get('repairs/mine', [RepairController::class, 'mine'])->name('repairs.mine');
     Route::get('repairs/customers', [RepairController::class, 'customers'])->name('repairs.customers');
     Route::patch('repairs/{repair}/technician', [RepairController::class, 'assign'])->name('repairs.assign');
+    Route::post('repairs/{repair}/diagnoses', [RepairWorkController::class, 'diagnose'])->name('repairs.diagnoses.store');
+    Route::post('repairs/{repair}/charges', [RepairWorkController::class, 'addCharge'])->name('repairs.charges.store');
+    Route::delete('repairs/{repair}/charges/{charge}', [RepairWorkController::class, 'removeCharge'])->whereNumber('charge')->name('repairs.charges.destroy');
+    Route::post('repairs/{repair}/approval', [RepairWorkController::class, 'approveEstimate'])->name('repairs.approval.store');
     Route::patch('repairs/{repair}/status', [RepairController::class, 'changeStatus'])->name('repairs.status');
     Route::get('repairs/{repair}/photos/{photo}', [RepairController::class, 'photo'])->whereNumber('photo')->name('repairs.photos.show');
     Route::resource('repairs', RepairController::class)->only(['index', 'create', 'store', 'show']);

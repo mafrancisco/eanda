@@ -52,12 +52,25 @@ class ChangeRepairStatus
                 $this->fail('remarks', __('Enter a reason for this change.'));
             }
 
+            if ($to === RepairStatus::AwaitingApproval && ! $locked->diagnoses()->exists()) {
+                $this->fail('status', __('Record a diagnosis and estimate before asking for customer approval.'));
+            }
+            if (in_array($to, [RepairStatus::ReadyForPickup, RepairStatus::Released], true) && $locked->needsReapproval()) {
+                $this->fail('status', __('The estimate changed after the customer approved it. Record the customer\'s approval first.'));
+            }
+
             $overrideReason = null;
             if ($to === RepairStatus::Released) {
                 $overrideReason = $this->checkRelease($actor, $locked, $remarks, $options);
             }
             if ($to === RepairStatus::Cancelled && $locked->parts()->where('status', 'consumed')->exists()) {
                 $this->fail('status', __('Parts were used on this job. Return them to stock or record them as lost before cancelling.'));
+            }
+
+            if ($from === RepairStatus::AwaitingApproval && $to === RepairStatus::InProgress) {
+                $locked->approved_estimate = $locked->estimated_cost;
+                $locked->diagnoses()->latest('id')->first()
+                    ?->forceFill(['customer_approved_at' => Carbon::instance(now()), 'approval_note' => $remarks])->saveQuietly();
             }
 
             $locked->status_code = $to->value;

@@ -88,7 +88,9 @@ enum RepairStatus: string
     public function requiresRemarks(self $to): bool
     {
         return in_array($to, [self::Cancelled, self::Unrepairable], true)
-            || ($this === self::ForQualityTesting && $to === self::InProgress);
+            || ($this === self::ForQualityTesting && $to === self::InProgress)
+            // The note records how the customer approved the estimate.
+            || ($this === self::AwaitingApproval && $to === self::InProgress);
     }
 
     /** Targets a technician may set on a job assigned to them. */

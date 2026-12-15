@@ -2,10 +2,20 @@
 
 use App\Enums\RepairStatus;
 use App\Models\Product;
+use App\Models\RepairDiagnosis;
 use App\Models\RepairJob;
 use App\Models\RepairStatusHistory;
 use Illuminate\Database\QueryException;
 use Inertia\Testing\AssertableInertia as Assert;
+
+function withDiagnosis(RepairJob $job, int $technicianId): RepairJob
+{
+    (new RepairDiagnosis([
+        'branch_id' => $job->branch_id, 'repair_job_id' => $job->id, 'technician_id' => $technicianId, 'diagnosis' => 'Bad display flex',
+    ]))->forceFill(['organization_id' => $job->organization_id])->save();
+
+    return $job;
+}
 
 beforeEach(function () {
     $this->s = scenario();
@@ -45,6 +55,9 @@ it('walks a job through the whole workflow and records every step', function () 
     ];
 
     foreach ($steps as [$user, $to, $extra]) {
+        if ($to === 'awaiting_approval') {
+            withDiagnosis($job, $this->s->technicianA->id);
+        }
         ($this->move)($user, $job, $to, $extra)->assertSessionHasNoErrors();
         expect($job->fresh()->status_code)->toBe($to);
     }
@@ -100,7 +113,7 @@ it('limits cashiers to sending to diagnosis, releasing and cancelling before wor
 });
 
 it('limits technicians to their own jobs and to work statuses', function () {
-    $mine = ($this->job)(['status_code' => 'for_diagnosis']);
+    $mine = withDiagnosis(($this->job)(['status_code' => 'for_diagnosis']), $this->s->technicianA->id);
     $theirs = ($this->job)(['status_code' => 'for_diagnosis', 'technician_id' => null]);
 
     ($this->move)($this->s->technicianA, $mine, 'awaiting_approval')->assertSessionHasNoErrors();
