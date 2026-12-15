@@ -10,8 +10,8 @@ Multi-branch cellphone repair shop management system. Workspace: `/Users/mafranc
 
 - **Phase 1 (planning):** done, approved by the owner.
 - **Phase 2 (foundation):** done.
-- **Phase 3 (core business operations):** tasks 3.1 to 3.14 done. **Next: 3.15** (test review: workflow transitions, permissions, isolation, uploads, numbering), then **3.16** (Phase 3 report).
-- 16 commits on `main`, last `037ee93`. 320 tests pass (about 45 s).
+- **Phase 3 (core business operations):** tasks 3.1 to 3.15 done. **Next: 3.16** (Phase 3 report). Before or with it, ask the owner about the missing `repairs.update` feature (see Open items).
+- 334 tests pass (about 50 s). See `git log` for the latest commit.
 - The dev database `eranon` holds only seeded demo data. Rebuild it any time with `php artisan migrate:fresh --seed` (about 5 s).
 
 | Session | Work                      | Result                                       |
@@ -66,6 +66,7 @@ Questions Q1 to Q12 were not answered one by one, so the defaults in `docs/decis
 - **Catalog:** products, categories (one parent level), device brands and models (`/catalog/devices`), services, packages. These are deactivated, never deleted. Cost needs `products.view-cost` to see it and `products.set-cost` to change it. `products.supplier_id` has no UI until 4a.
 - **Repair numbers:** `{BRANCH}-RJ-{YYMMDD}-{NNNN}`, per branch per day. `DocumentNumberService::next()` locks the branch (or organization) row, then the sequence row, inside the caller's transaction. Concurrency tests live in `tests/Concurrency`.
 - **Intake:** `RepairIntakeService` creates the customer and device if needed, the job, the first history row, up to 10 photos and the snapshots (`customer_snapshot`, `branch_snapshot`, `business_snapshot`) in one transaction. Photos go to the private `local` disk under `repairs/{org}/{job}`, re-encoded to PNG, served by `repairs.photos.show` after a policy check.
+- **Review tests:** `tests/Feature/Phase3ReviewTest.php` walks every Phase 3 route for login, other-organization and other-branch access, and denial to a role without access. It fails if a new route has a parameter it doesn't know. It also checks role defaults against the documented matrix, all 100 status pairs, and disguised uploads. `tests/Concurrency/RepairIntakeConcurrencyTest.php` runs parallel intakes.
 - **Status workflow:** the map is in `RepairStatus::next()` and the role limits in `App\Support\RepairWorkflow`. A reason is needed to cancel, mark unrepairable, fail a quality test, or approve (the approval note). Awaiting Approval needs a diagnosis. Cancelling is blocked while consumed parts exist.
     - Release needs the customer's typed name and a zero balance. A user with `repairs.override-balance` can release with a balance owing by giving a reason. Release clears the passcode, sets `released_at` and issues the warranty.
 - **Visibility:** `repairs.view` alone means only jobs assigned to you, through `RepairJob::visibleTo()`. `repairs.view-all` means every job in your branches. My Jobs board: `/repairs/mine`.
@@ -113,9 +114,13 @@ php artisan audit:verify
 
 ## Open items and blockers
 
+- **Missing feature found in the 3.15 review:** `repairs.update` (edit job details after intake: problem, condition, IMEI, due date, priority) is in the approved matrix (Cashier before diagnosis, Technician on own jobs, Manager and up) but no task in `tasks.md` covers it and nothing is built. Staff cannot correct an intake mistake today. Ask the owner whether to add it before closing Phase 3.
+
 - **Composer crashes:** `composer require` and `composer show` exit 139 (segfault) on PHP 8.5.0 with Composer 2.9.2. Disabling opcache, the JIT, PCRE JIT and extra extensions didn't help. Scripts still run. This blocks every new package. Try `brew upgrade php composer`, or run Composer with another PHP version.
 - **Not checked in a browser:** none of the Phase 3 screens has been clicked through in a browser yet. Printouts haven't been printed on a thermal printer.
 - **Test data:** don't assert on random factory or hash values. 3.12 found flaky tests caused by that. Use fixed values.
+- **Testing uploads:** `UploadedFile::fake()` reports a type based on the file name, so it can't test content checks. Use a real temp file with `new UploadedFile($path, $name, null, null, true)` (see `Phase3ReviewTest`).
+- **Editing code with scripts:** Pint rewrites fully qualified class names into imports, so text replacements written against the earlier form silently match nothing. Check that every replacement applied.
 
 ## Environment
 
