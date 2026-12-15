@@ -2,6 +2,7 @@ import {
     Boxes,
     Building2,
     Contact,
+    ClipboardList,
     Smartphone,
     Wrench,
     History,
@@ -17,7 +18,7 @@ import { index as branchesIndex } from '@/routes/admin/branches';
 import { index as productsIndex } from '@/routes/catalog/products';
 import { index as servicesIndex } from '@/routes/catalog/services';
 import { index as customersIndex } from '@/routes/customers';
-import { index as repairsIndex } from '@/routes/repairs';
+import { index as repairsIndex, mine as repairsMine } from '@/routes/repairs';
 import { index as loginHistoryIndex } from '@/routes/admin/login-history';
 import { index as rolesIndex } from '@/routes/admin/roles';
 import { edit as settingsEdit } from '@/routes/admin/settings';
@@ -36,6 +37,12 @@ export const navigation: NavGroup[] = [
     {
         title: 'Operations',
         items: [
+            {
+                title: 'My Jobs',
+                href: repairsMine(),
+                icon: ClipboardList,
+                permission: 'repairs.work-status',
+            },
             {
                 title: 'Repairs',
                 href: repairsIndex(),

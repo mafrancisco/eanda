@@ -15,6 +15,7 @@ it('renders every administration screen with an existing Vue page', function (st
 })->with([
     ['dashboard', [], 'Dashboard'],
     ['repairs.index', [], 'repairs/Index'],
+    ['repairs.mine', [], 'repairs/Mine'],
     ['repairs.create', [], 'repairs/Create'],
     ['customers.index', [], 'customers/Index'],
     ['customers.create', [], 'customers/Form'],

@@ -32,7 +32,9 @@ Route::middleware('auth')->group(function () {
     Route::get('customers/duplicates', [CustomerController::class, 'duplicates'])->name('customers.duplicates');
     Route::resource('customers', CustomerController::class);
 
+    Route::get('repairs/mine', [RepairController::class, 'mine'])->name('repairs.mine');
     Route::get('repairs/customers', [RepairController::class, 'customers'])->name('repairs.customers');
+    Route::patch('repairs/{repair}/technician', [RepairController::class, 'assign'])->name('repairs.assign');
     Route::patch('repairs/{repair}/status', [RepairController::class, 'changeStatus'])->name('repairs.status');
     Route::get('repairs/{repair}/photos/{photo}', [RepairController::class, 'photo'])->whereNumber('photo')->name('repairs.photos.show');
     Route::resource('repairs', RepairController::class)->only(['index', 'create', 'store', 'show']);

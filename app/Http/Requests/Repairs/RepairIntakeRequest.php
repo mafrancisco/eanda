@@ -2,13 +2,12 @@
 
 namespace App\Http\Requests\Repairs;
 
-use App\Enums\RoleName;
 use App\Models\Branch;
 use App\Models\Customer;
-use App\Models\User;
 use App\Services\CustomerService;
 use App\Services\RepairIntakeService;
 use App\Support\PhoneNumber;
+use App\Support\Technicians;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -65,10 +64,7 @@ class RepairIntakeRequest extends FormRequest
             'technician_id' => [
                 'nullable', 'integer',
                 function (string $attribute, mixed $value, \Closure $fail) use ($organizationId) {
-                    $branch = Branch::query()->find($this->integer('branch_id'));
-                    $ok = $branch && User::query()->whereKey($value)->where('organization_id', $organizationId)
-                        ->where('is_active', true)->role(RoleName::Technician->value)
-                        ->whereHas('branches', fn ($q) => $q->where('branches.id', $branch->id))->exists();
+                    $ok = Technicians::forBranch($this->integer('branch_id'), $organizationId)->whereKey($value)->exists();
                     if (! $ok) {
                         $fail(__('Choose an active technician assigned to this branch.'));
                     }

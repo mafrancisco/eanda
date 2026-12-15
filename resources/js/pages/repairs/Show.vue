@@ -11,7 +11,11 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
 import { show as customerShow } from '@/routes/customers';
-import { index, status as statusRoute } from '@/routes/repairs';
+import {
+    assign as assignRoute,
+    index,
+    status as statusRoute,
+} from '@/routes/repairs';
 import { computed } from 'vue';
 
 type Status = { code: string; label: string; color: string };
@@ -38,6 +42,7 @@ const props = defineProps<{
         has_passcode: boolean;
         branch: string;
         technician: string | null;
+        technician_id: number | null;
         received_by: string;
     };
     customer: {
@@ -59,7 +64,8 @@ const props = defineProps<{
         requires_remarks: boolean;
         is_release: boolean;
     })[];
-    can: { overrideBalance: boolean };
+    can: { overrideBalance: boolean; assign: boolean };
+    technicians: { value: number; label: string }[];
     photos: {
         id: number;
         url: string;
@@ -92,6 +98,14 @@ const chosen = computed(() =>
     props.transitions.find((t) => t.code === form.status),
 );
 const owes = computed(() => Number(props.job.balance) > 0);
+
+const assignForm = useForm({
+    technician_id: props.job.technician_id as number | null,
+});
+
+function assign(): void {
+    assignForm.patch(assignRoute.url(props.job.id), { preserveScroll: true });
+}
 
 function changeStatus(): void {
     form.from = props.job.status.code;
@@ -184,6 +198,43 @@ function changeStatus(): void {
                 </CardContent>
             </Card>
         </div>
+
+        <Card v-if="can.assign">
+            <CardHeader
+                ><CardTitle class="text-base">Technician</CardTitle></CardHeader
+            >
+            <CardContent>
+                <form
+                    class="grid max-w-2xl items-start gap-4 sm:grid-cols-[1fr_auto]"
+                    @submit.prevent="assign"
+                >
+                    <FormField
+                        label="Assigned technician"
+                        for="technician_id"
+                        :error="assignForm.errors.technician_id"
+                        hint="Technicians assigned to this branch."
+                    >
+                        <NativeSelect
+                            id="technician_id"
+                            v-model="assignForm.technician_id"
+                            placeholder="Unassigned"
+                            :options="technicians"
+                        />
+                    </FormField>
+                    <Button
+                        type="submit"
+                        class="sm:mt-[1.65rem]"
+                        :disabled="
+                            assignForm.processing ||
+                            assignForm.technician_id === job.technician_id
+                        "
+                    >
+                        <Spinner v-if="assignForm.processing" />
+                        Save
+                    </Button>
+                </form>
+            </CardContent>
+        </Card>
 
         <Card v-if="transitions.length">
             <CardHeader

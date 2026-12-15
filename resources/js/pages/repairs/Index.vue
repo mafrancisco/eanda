@@ -24,12 +24,24 @@ type Row = {
     priority: string;
     received_at: string;
     estimated_completion_at: string | null;
+    is_overdue: boolean;
 };
 
 const props = defineProps<{
     jobs: Paginated<Row>;
-    filters: { search?: string; status?: string };
+    filters: {
+        search?: string;
+        status?: string;
+        technician?: string;
+        branch?: string | number;
+        priority?: string;
+        overdue?: string | boolean;
+        from?: string;
+        to?: string;
+    };
     statuses: { value: string; label: string }[];
+    technicians: { value: string; label: string }[];
+    branches: { value: number; label: string }[];
     can: { create: boolean };
 }>();
 
@@ -37,9 +49,15 @@ defineOptions({
     layout: { breadcrumbs: [{ title: 'Repairs', href: index() }] },
 });
 
-const { filters } = useFilters(index.url(), {
+const { filters, reset } = useFilters(index.url(), {
     search: props.filters.search ?? null,
     status: props.filters.status ?? null,
+    technician: props.filters.technician ?? null,
+    branch: props.filters.branch ?? null,
+    priority: props.filters.priority ?? null,
+    overdue: props.filters.overdue ? '1' : null,
+    from: props.filters.from ?? null,
+    to: props.filters.to ?? null,
 });
 
 const columns = [
@@ -87,6 +105,65 @@ const columns = [
             />
         </div>
 
+        <div
+            class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"
+        >
+            <NativeSelect
+                v-model="filters.technician"
+                class="sm:w-48"
+                placeholder="All technicians"
+                aria-label="Technician"
+                :options="technicians"
+            />
+            <NativeSelect
+                v-if="branches.length > 1"
+                v-model="filters.branch"
+                class="sm:w-48"
+                placeholder="All branches"
+                aria-label="Branch"
+                :options="branches"
+            />
+            <NativeSelect
+                v-model="filters.priority"
+                class="sm:w-40"
+                placeholder="Any priority"
+                aria-label="Priority"
+                :options="[
+                    { value: 'normal', label: 'Normal' },
+                    { value: 'urgent', label: 'Urgent' },
+                ]"
+            />
+            <label class="flex items-center gap-2 text-sm">
+                Received
+                <Input
+                    v-model="filters.from"
+                    type="date"
+                    class="w-40"
+                    aria-label="Received from"
+                />
+                to
+                <Input
+                    v-model="filters.to"
+                    type="date"
+                    class="w-40"
+                    aria-label="Received to"
+                />
+            </label>
+            <label class="flex items-center gap-2 text-sm">
+                <input
+                    v-model="filters.overdue"
+                    type="checkbox"
+                    class="size-4"
+                    true-value="1"
+                    :false-value="null"
+                />
+                Overdue only
+            </label>
+            <Button variant="ghost" size="sm" @click="reset"
+                >Clear filters</Button
+            >
+        </div>
+
         <DataTable
             :columns="columns"
             :rows="jobs"
@@ -118,9 +195,19 @@ const columns = [
             <template #cell-received_at="{ row }">{{
                 formatDateTime(row.received_at)
             }}</template>
-            <template #cell-estimated_completion_at="{ row }">{{
-                formatDate(row.estimated_completion_at)
-            }}</template>
+            <template #cell-estimated_completion_at="{ row }">
+                <span
+                    :class="
+                        row.is_overdue ? 'font-medium text-destructive' : ''
+                    "
+                    >{{ formatDate(row.estimated_completion_at) }}</span
+                >
+                <span
+                    v-if="row.is_overdue"
+                    class="ml-1 text-xs text-destructive"
+                    >Overdue</span
+                >
+            </template>
         </DataTable>
     </div>
 </template>

@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Repairs\AssignRepairTechnician;
 use App\Actions\Repairs\ChangeRepairStatus;
 use App\Enums\RepairStatus;
 use App\Enums\RoleName;
+use App\Http\Requests\Repairs\AssignTechnicianRequest;
 use App\Http\Requests\Repairs\ChangeRepairStatusRequest;
 use App\Http\Requests\Repairs\RepairIntakeRequest;
 use App\Models\Branch;
@@ -17,11 +19,14 @@ use App\Models\RepairStatusHistory;
 use App\Models\User;
 use App\Services\BranchContext;
 use App\Services\RepairIntakeService;
+use App\Support\RepairRow;
 use App\Support\RepairWorkflow;
+use App\Support\Technicians;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -37,15 +42,25 @@ class RepairController extends Controller
     {
         $this->authorize('viewAny', RepairJob::class);
 
+        $user = $request->user();
+        $branchIds = $user->accessibleBranchIds();
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', 'in:'.implode(',', array_column(RepairStatus::cases(), 'value'))],
+            'technician' => ['nullable', 'regex:/^(unassigned|[0-9]+)$/'],
+            'branch' => ['nullable', 'integer', Rule::in($branchIds)],
+            'priority' => ['nullable', 'in:normal,urgent'],
+            'overdue' => ['nullable', 'boolean'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
         ]);
         $search = trim($filters['search'] ?? '');
         $digits = preg_replace('/^(63|0)/', '', preg_replace('/\D+/', '', $search) ?? '') ?? '';
+        $today = RepairRow::today($user->organization->timezone);
+        $terminal = array_map(fn (RepairStatus $s) => $s->value, array_filter(RepairStatus::cases(), fn (RepairStatus $s) => $s->isTerminal()));
 
         $jobs = RepairJob::query()
-            ->visibleTo($request->user())
+            ->visibleTo($user)
             ->with(['customer:id,full_name,phone', 'device:id,brand_text,model_text', 'technician:id,name', 'branch:id,code'])
             ->when($search !== '', fn ($q) => $q->where(function ($q) use ($search, $digits) {
                 $q->where('tracking_number', 'like', "%{$search}%")
@@ -57,28 +72,55 @@ class RepairController extends Controller
                         ->orWhere('brand_text', 'like', "%{$search}%"));
             }))
             ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status_code', $s))
+            ->when($filters['technician'] ?? null, fn ($q, $t) => $t === 'unassigned' ? $q->whereNull('technician_id') : $q->where('technician_id', (int) $t))
+            ->when($filters['branch'] ?? null, fn ($q, $b) => $q->where('branch_id', $b))
+            ->when($filters['priority'] ?? null, fn ($q, $p) => $q->where('priority', $p))
+            ->when($request->boolean('overdue'), fn ($q) => $q->whereNotIn('status_code', $terminal)->whereDate('estimated_completion_at', '<', $today))
+            ->when($filters['from'] ?? null, fn ($q, $d) => $q->whereDate('received_at', '>=', $d))
+            ->when($filters['to'] ?? null, fn ($q, $d) => $q->whereDate('received_at', '<=', $d))
             ->latest('received_at')
             ->paginate(15)
             ->withQueryString()
-            ->through(fn (RepairJob $j) => [
-                'id' => $j->id,
-                'tracking_number' => $j->tracking_number,
-                'customer' => $j->customer->full_name,
-                'phone' => $j->customer->phone,
-                'device' => trim("{$j->device->brand_text} {$j->device->model_text}"),
-                'technician' => $j->technician?->name,
-                'branch' => $j->branch->code,
-                'status' => $this->statusPayload($j->status_code),
-                'priority' => $j->priority,
-                'received_at' => $j->received_at->toIso8601String(),
-                'estimated_completion_at' => $j->estimated_completion_at?->toIso8601String(),
-            ]);
+            ->through(fn (RepairJob $j) => RepairRow::make($j, $today));
 
         return Inertia::render('repairs/Index', [
             'jobs' => $jobs,
             'filters' => $filters,
             'statuses' => array_map(fn (RepairStatus $s) => ['value' => $s->value, 'label' => $s->label()], RepairStatus::cases()),
-            'can' => ['create' => $request->user()->can('create', RepairJob::class)],
+            'technicians' => User::query()->where('is_active', true)->role(RoleName::Technician->value)->orderBy('name')->get(['id', 'name'])
+                ->map(fn (User $t) => ['value' => (string) $t->id, 'label' => $t->name])->prepend(['value' => 'unassigned', 'label' => 'Unassigned'])->values(),
+            'branches' => $this->context->available($user)->map(fn (Branch $b) => ['value' => $b->id, 'label' => $b->name])->values(),
+            'can' => ['create' => $user->can('create', RepairJob::class)],
+        ]);
+    }
+
+    /** Open jobs assigned to the current user, grouped by status. */
+    public function mine(Request $request): Response
+    {
+        $this->authorize('viewAny', RepairJob::class);
+
+        $user = $request->user();
+        $today = RepairRow::today($user->organization->timezone);
+        $jobs = RepairJob::query()
+            ->where('technician_id', $user->id)
+            ->whereNotIn('status_code', array_map(fn (RepairStatus $s) => $s->value, array_filter(RepairStatus::cases(), fn (RepairStatus $s) => $s->isTerminal())))
+            ->with(['customer:id,full_name,phone', 'device:id,brand_text,model_text', 'technician:id,name', 'branch:id,code'])
+            ->orderByRaw("priority = 'urgent' desc")
+            ->orderBy('estimated_completion_at')
+            ->orderBy('received_at')
+            ->get()
+            ->map(fn (RepairJob $j) => RepairRow::make($j, $today));
+
+        $columns = collect(RepairStatus::cases())->reject(fn (RepairStatus $s) => $s->isTerminal())
+            ->map(fn (RepairStatus $s) => [
+                'status' => RepairRow::status($s->value),
+                'jobs' => $jobs->where('status.code', $s->value)->values(),
+            ])->values();
+
+        return Inertia::render('repairs/Mine', [
+            'columns' => $columns,
+            'total' => $jobs->count(),
+            'overdue' => $jobs->where('is_overdue', true)->count(),
         ]);
     }
 
@@ -132,7 +174,7 @@ class RepairController extends Controller
         return Inertia::render('repairs/Show', [
             'job' => [
                 ...$repair->only(['id', 'tracking_number', 'priority', 'reported_problem', 'device_condition', 'physical_damage', 'accessories_received', 'initial_diagnosis', 'estimated_cost', 'down_payment', 'balance', 'warranty_days']),
-                'status' => $this->statusPayload($repair->status_code),
+                'status' => RepairRow::status($repair->status_code),
                 'received_at' => $repair->received_at->toIso8601String(),
                 'estimated_completion_at' => $repair->estimated_completion_at?->toIso8601String(),
                 'completed_at' => $repair->completed_at?->toIso8601String(),
@@ -141,6 +183,7 @@ class RepairController extends Controller
                 'has_passcode' => $repair->device_passcode !== null,
                 'branch' => $repair->branch->name,
                 'technician' => $repair->technician?->name,
+                'technician_id' => $repair->technician_id,
                 'received_by' => $repair->receiver->name,
             ],
             'customer' => [
@@ -149,11 +192,18 @@ class RepairController extends Controller
             ],
             'device' => $repair->device->only(['id', 'brand_text', 'model_text', 'imei', 'serial_number', 'color']),
             'transitions' => array_map(fn (RepairStatus $t) => [
-                ...$this->statusPayload($t->value),
+                ...RepairRow::status($t->value),
                 'requires_remarks' => RepairStatus::from($repair->status_code)->requiresRemarks($t),
                 'is_release' => $t === RepairStatus::Released,
             ], RepairWorkflow::allowedFor($user, $repair)),
-            'can' => ['overrideBalance' => $user->can('repairs.override-balance')],
+            'can' => [
+                'overrideBalance' => $user->can('repairs.override-balance'),
+                'assign' => $user->can('repairs.assign') && ! RepairStatus::from($repair->status_code)->isTerminal(),
+            ],
+            'technicians' => $user->can('repairs.assign') && ! RepairStatus::from($repair->status_code)->isTerminal()
+                ? Technicians::forBranch($repair->branch_id, $repair->organization_id)->orderBy('name')->get(['users.id', 'users.name'])
+                    ->map(fn (User $t) => ['value' => $t->id, 'label' => $t->name])->values()
+                : [],
             'photos' => $repair->photos->map(fn (RepairPhoto $p) => [
                 'id' => $p->id,
                 'url' => route('repairs.photos.show', [$repair, $p]),
@@ -162,8 +212,8 @@ class RepairController extends Controller
             ])->values(),
             'history' => $repair->statusHistories->sortByDesc('id')->map(fn (RepairStatusHistory $h) => [
                 'id' => $h->id,
-                'from' => $h->previous_status ? $this->statusPayload($h->previous_status) : null,
-                'to' => $this->statusPayload($h->new_status),
+                'from' => $h->previous_status ? RepairRow::status($h->previous_status) : null,
+                'to' => RepairRow::status($h->new_status),
                 'by' => $h->changedBy->name,
                 'remarks' => $h->remarks,
                 'at' => $h->created_at->toIso8601String(),
@@ -183,6 +233,16 @@ class RepairController extends Controller
         );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Status updated.')]);
+
+        return back();
+    }
+
+    public function assign(AssignTechnicianRequest $request, RepairJob $repair, AssignRepairTechnician $action): RedirectResponse
+    {
+        $technicianId = $request->filled('technician_id') ? $request->integer('technician_id') : null;
+        $action->handle($request->user(), $repair, $technicianId);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $technicianId ? __('Technician assigned.') : __('Technician removed.')]);
 
         return back();
     }
@@ -226,13 +286,5 @@ class RepairController extends Controller
                 'imei' => $d->imei,
             ])->values(),
         ])->values()]);
-    }
-
-    /** @return array{code: string, label: string, color: string} */
-    private function statusPayload(string $code): array
-    {
-        $status = RepairStatus::tryFrom($code);
-
-        return ['code' => $code, 'label' => $status?->label() ?? $code, 'color' => $status?->color() ?? 'slate'];
     }
 }
