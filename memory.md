@@ -48,11 +48,11 @@ Laravel 13 (PHP 8.5 local, needs 8.3+), Vue 3 + TypeScript, Inertia 3, Tailwind 
 
 ## Progress log
 
-| Date      | Phase              | Status         | Notes                                            |
-| --------- | ------------------ | -------------- | ------------------------------------------------ |
-| session 1 | Phase 1 planning   | DONE, approved | 8 deliverables written (docs/ and .kiro/specs/). |
+| Date      | Phase              | Status         | Notes                                                              |
+| --------- | ------------------ | -------------- | ------------------------------------------------------------------ |
+| session 1 | Phase 1 planning   | DONE, approved | 8 deliverables written (docs/ and .kiro/specs/).                   |
 | session 2 | Phase 2 foundation | DONE           | 98 tests pass. Pint, Larastan, vp check, vue-tsc, build all clean. |
-| session 2 | Phase 3 core ops   | NEXT           | Start at tasks.md 3.1.                           |
+| session 2 | Phase 3 core ops   | NEXT           | Start at tasks.md 3.1.                                             |
 
 ## Next steps (Phase 3, see tasks.md 3.1 onward)
 
