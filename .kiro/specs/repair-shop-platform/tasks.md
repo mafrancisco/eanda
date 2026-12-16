@@ -54,7 +54,7 @@ Legend: `[ ]` open, `[x]` done. Requirement IDs refer to `requirements.md`. Each
 - [x] 3.13 Repair notifications (assigned, status, ready) via notification center skeleton
 - [x] 3.14 Demo seeder: customers, devices, repairs in all statuses
 - [x] 3.15 Tests: workflow transitions, permissions, isolation, uploads, numbering
-- [ ] 3.16 Phase 3 report
+- [x] 3.16 Phase 3 report (`docs/reports/phase-3.md`)
 
 ## Phase 4a: Inventory and purchasing (R9, R10)
 

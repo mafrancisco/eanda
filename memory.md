@@ -10,8 +10,8 @@ Multi-branch cellphone repair shop management system. Workspace: `/Users/mafranc
 
 - **Phase 1 (planning):** done, approved by the owner.
 - **Phase 2 (foundation):** done.
-- **Phase 3 (core business operations):** tasks 3.1 to 3.15 done. **Next: 3.16** (Phase 3 report). Before or with it, ask the owner about the missing `repairs.update` feature (see Open items).
-- 334 tests pass (about 50 s). See `git log` for the latest commit.
+- **Phase 3 (core business operations):** done, report in `docs/reports/phase-3.md` (3.16). Open: `repairs.update` is missing (recommended as its own task before Phase 4), Q13, and the unused `repair_statuses` table. **Next: owner decisions on those, nightly backups, then Phase 4a or 4b.**
+- 335 tests pass (about 50 s). See `git log` for the latest commit.
 - The dev database `eranon` holds only seeded demo data. Rebuild it any time with `php artisan migrate:fresh --seed` (about 5 s).
 - **Session 3 ended while waiting for the owner's answers about deployment** (see "Waiting on the owner"). The owner is switching to another Kiro account. Nothing has been installed on the production server yet.
 
