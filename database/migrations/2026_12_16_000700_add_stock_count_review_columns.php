@@ -1,0 +1,26 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::table('stock_counts', function (Blueprint $table) {
+            $table->foreignId('submitted_by')->nullable()->after('started_by')->constrained('users')->cascadeOnUpdate()->restrictOnDelete();
+            $table->timestamp('submitted_at')->nullable()->after('submitted_by');
+            // Why a count was sent back for a recount, or cancelled.
+            $table->string('review_note', 500)->nullable()->after('posted_at');
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('stock_counts', function (Blueprint $table) {
+            $table->dropConstrainedForeignId('submitted_by');
+            $table->dropColumn(['submitted_at', 'review_note']);
+        });
+    }
+};

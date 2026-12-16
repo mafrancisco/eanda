@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\NotificationType;
 use App\Models\InventoryAdjustment;
 use App\Models\InventoryTransfer;
+use App\Models\StockCount;
 use App\Models\User;
 use App\Notifications\StockNotification;
 use Illuminate\Support\Collection;
@@ -92,6 +93,16 @@ class StockNotifier
         });
     }
 
+    public function countSubmitted(StockCount $count, User $actor): void
+    {
+        $this->safely(function () use ($count, $actor) {
+            $this->send($this->staffWith('inventory.count-post', $count->branch_id), $actor, NotificationType::CountSubmitted, $count->branch_id,
+                __('Stock count :number is ready for review', ['number' => $count->count_number]),
+                __('Submitted by :name', ['name' => $actor->name]),
+                countId: $count->id);
+        });
+    }
+
     /** @return Collection<int, User> Active staff holding the permission who work in the branch. */
     private function staffWith(string $permission, int $branchId): Collection
     {
@@ -100,14 +111,14 @@ class StockNotifier
     }
 
     /** @param  Collection<int, User>  $recipients */
-    private function send(Collection $recipients, User $actor, NotificationType $type, int $branchId, string $title, string $body, ?int $transferId = null, ?int $adjustmentId = null): void
+    private function send(Collection $recipients, User $actor, NotificationType $type, int $branchId, string $title, string $body, ?int $transferId = null, ?int $adjustmentId = null, ?int $countId = null): void
     {
         foreach ($recipients as $recipient) {
             if ($recipient->id === $actor->id || ! $this->preferences->enabled($recipient, $type, $branchId)) {
                 continue;
             }
 
-            $recipient->notify(new StockNotification($type, $branchId, $title, $body, $transferId, $adjustmentId));
+            $recipient->notify(new StockNotification($type, $branchId, $title, $body, $transferId, $adjustmentId, $countId));
         }
     }
 

@@ -49,51 +49,100 @@ class InventoryService
     ): InventoryMovement {
         $this->validate($branch, $product, $type, $quantity, $reference, $unitCost);
 
-        return DB::transaction(function () use ($actor, $branch, $product, $type, $quantity, $reference, $unitCost, $notes, $allowNegative): InventoryMovement {
+        return DB::transaction(fn (): InventoryMovement => $this->apply(
+            $actor, $branch, $product, $this->lockedStock($branch, $product), $type, $quantity, $reference, $unitCost, $notes, $allowNegative,
+        ));
+    }
+
+    /**
+     * Brings the on-hand quantity to exactly `$target`, for a physical count. The difference is worked
+     * out while the stock row is locked, so a sale at the same moment cannot skew it. Stock found
+     * comes in at the current average cost (or the catalog cost when nothing was on hand).
+     *
+     * @return array{movement: InventoryMovement|null, change: int} `change` is the signed difference, zero when nothing differs
+     */
+    public function setOnHand(User $actor, Branch $branch, Product $product, int $target, Model $reference, ?string $notes = null): array
+    {
+        if ($target < 0) {
+            throw new InvalidArgumentException('A counted quantity cannot be negative.');
+        }
+
+        return DB::transaction(function () use ($actor, $branch, $product, $target, $reference, $notes): array {
             $stock = $this->lockedStock($branch, $product);
-            $onHand = $stock->quantity_on_hand;
-            $newBalance = $onHand + $quantity;
+            $change = $target - $stock->quantity_on_hand;
 
-            if ($newBalance < 0 && ! $this->mayGoNegative($actor, $branch, $allowNegative)) {
-                throw new InsufficientStockException($product->name, $onHand, abs($quantity));
+            if ($change === 0) {
+                return ['movement' => null, 'change' => 0];
             }
 
-            $average = (string) $stock->average_cost;
-            if ($quantity > 0) {
-                /** @var numeric-string $unitCost */
-                $unitCost = MovingAverage::round((string) $unitCost, MovingAverage::COST_SCALE);
-                $newAverage = MovingAverage::next($onHand, $average, $quantity, $unitCost);
-            } else {
-                $unitCost = $average;
-                $newAverage = $average;
+            $cost = null;
+            if ($change > 0) {
+                $cost = $stock->quantity_on_hand > 0 && bccomp(MovingAverage::num((string) $stock->average_cost), '0', 4) > 0
+                    ? (string) $stock->average_cost
+                    : MovingAverage::round(MovingAverage::num((string) $product->cost_price), MovingAverage::COST_SCALE);
             }
 
-            $now = now();
-            DB::table('inventory_stocks')->where('id', $stock->id)->update([
-                'quantity_on_hand' => $newBalance,
-                'average_cost' => $newAverage,
-                'last_movement_at' => $now,
-                'updated_at' => $now,
-            ]);
+            $this->validate($branch, $product, MovementType::CountAdjustment, $change, $reference, $cost);
 
-            $movement = new InventoryMovement;
-            $movement->forceFill([
-                'organization_id' => $branch->organization_id,
-                'branch_id' => $branch->id,
-                'product_id' => $product->id,
-                'movement_type' => $type,
-                'quantity' => $quantity,
-                'balance_after' => $newBalance,
-                'unit_cost' => $unitCost,
-                'total_cost' => MovingAverage::round(bcmul(MovingAverage::num($quantity), MovingAverage::num($unitCost), 6), 2),
-                'reference_type' => $reference->getMorphClass(),
-                'reference_id' => $reference->getKey(),
-                'notes' => $notes,
-                'created_by' => $actor->id,
-            ])->save();
-
-            return $movement;
+            return ['movement' => $this->apply($actor, $branch, $product, $stock, MovementType::CountAdjustment, $change, $reference, $cost, $notes, false), 'change' => $change];
         });
+    }
+
+    /** Writes one movement against a stock row the caller already holds locked. */
+    private function apply(
+        User $actor,
+        Branch $branch,
+        Product $product,
+        InventoryStock $stock,
+        MovementType $type,
+        int $quantity,
+        Model $reference,
+        ?string $unitCost,
+        ?string $notes,
+        bool $allowNegative,
+    ): InventoryMovement {
+        $onHand = $stock->quantity_on_hand;
+        $newBalance = $onHand + $quantity;
+
+        if ($newBalance < 0 && ! $this->mayGoNegative($actor, $branch, $allowNegative)) {
+            throw new InsufficientStockException($product->name, $onHand, abs($quantity));
+        }
+
+        $average = (string) $stock->average_cost;
+        if ($quantity > 0) {
+            /** @var numeric-string $unitCost */
+            $unitCost = MovingAverage::round((string) $unitCost, MovingAverage::COST_SCALE);
+            $newAverage = MovingAverage::next($onHand, $average, $quantity, $unitCost);
+        } else {
+            $unitCost = $average;
+            $newAverage = $average;
+        }
+
+        $now = now();
+        DB::table('inventory_stocks')->where('id', $stock->id)->update([
+            'quantity_on_hand' => $newBalance,
+            'average_cost' => $newAverage,
+            'last_movement_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $movement = new InventoryMovement;
+        $movement->forceFill([
+            'organization_id' => $branch->organization_id,
+            'branch_id' => $branch->id,
+            'product_id' => $product->id,
+            'movement_type' => $type,
+            'quantity' => $quantity,
+            'balance_after' => $newBalance,
+            'unit_cost' => $unitCost,
+            'total_cost' => MovingAverage::round(bcmul(MovingAverage::num($quantity), MovingAverage::num($unitCost), 6), 2),
+            'reference_type' => $reference->getMorphClass(),
+            'reference_id' => $reference->getKey(),
+            'notes' => $notes,
+            'created_by' => $actor->id,
+        ])->save();
+
+        return $movement;
     }
 
     /** Units on hand in a branch, without locking. Zero when the product was never stocked there. */

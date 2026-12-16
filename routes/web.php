@@ -17,6 +17,7 @@ use App\Http\Controllers\Catalog\ServicePackageController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Inventory\AdjustmentController;
+use App\Http\Controllers\Inventory\CountController;
 use App\Http\Controllers\Inventory\MovementController;
 use App\Http\Controllers\Inventory\ProductSearchController;
 use App\Http\Controllers\Inventory\ReceivingController;
@@ -80,6 +81,19 @@ Route::middleware('auth')->group(function () {
             Route::get('receiving', [ReceivingController::class, 'index'])->name('receiving.index');
             Route::get('adjustments', [AdjustmentController::class, 'index'])->name('adjustments.index');
             Route::get('transfers', [TransferController::class, 'index'])->name('transfers.index');
+            Route::get('counts', [CountController::class, 'index'])->name('counts.index');
+        });
+        Route::middleware('can:inventory.count')->group(function () {
+            Route::get('counts/create', [CountController::class, 'create'])->name('counts.create');
+            Route::post('counts', [CountController::class, 'store'])->name('counts.store');
+            Route::post('counts/{count}/start', [CountController::class, 'start'])->whereNumber('count')->name('counts.start');
+            Route::post('counts/{count}/save', [CountController::class, 'save'])->whereNumber('count')->name('counts.save');
+            Route::post('counts/{count}/submit', [CountController::class, 'submit'])->whereNumber('count')->name('counts.submit');
+            Route::post('counts/{count}/cancel', [CountController::class, 'cancel'])->whereNumber('count')->name('counts.cancel');
+        });
+        Route::middleware('can:inventory.count-post')->group(function () {
+            Route::post('counts/{count}/recount', [CountController::class, 'recount'])->whereNumber('count')->name('counts.recount');
+            Route::post('counts/{count}/post', [CountController::class, 'post'])->whereNumber('count')->name('counts.post');
         });
         Route::middleware('can:inventory.receive')->group(function () {
             Route::get('receiving/create', [ReceivingController::class, 'create'])->name('receiving.create');
@@ -93,6 +107,7 @@ Route::middleware('auth')->group(function () {
             Route::post('transfers', [TransferController::class, 'store'])->name('transfers.store');
         });
         Route::middleware('can:inventory.history')->group(function () {
+            Route::get('counts/{count}', [CountController::class, 'show'])->whereNumber('count')->name('counts.show');
             Route::get('transfers/{transfer}', [TransferController::class, 'show'])->whereNumber('transfer')->name('transfers.show');
             Route::get('receiving/{receipt}', [ReceivingController::class, 'show'])->whereNumber('receipt')->name('receiving.show');
             Route::get('adjustments/{adjustment}', [AdjustmentController::class, 'show'])->whereNumber('adjustment')->name('adjustments.show');

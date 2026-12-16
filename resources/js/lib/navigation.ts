@@ -3,6 +3,7 @@ import {
     ArrowLeftRight,
     PackagePlus,
     Truck,
+    ListChecks,
     ClipboardCheck,
     Banknote,
     Warehouse,
@@ -26,6 +27,7 @@ import { index as productsIndex } from '@/routes/catalog/products';
 import { index as servicesIndex } from '@/routes/catalog/services';
 import { index as customersIndex } from '@/routes/customers';
 import { index as adjustmentsIndex } from '@/routes/inventory/adjustments';
+import { index as countsIndex } from '@/routes/inventory/counts';
 import { index as movementsIndex } from '@/routes/inventory/movements';
 import { index as receivingIndex } from '@/routes/inventory/receiving';
 import { index as transfersIndex } from '@/routes/inventory/transfers';
@@ -116,6 +118,12 @@ export const navigation: NavGroup[] = [
                 title: 'Transfers',
                 href: transfersIndex(),
                 icon: Truck,
+                permission: 'inventory.history',
+            },
+            {
+                title: 'Physical Count',
+                href: countsIndex(),
+                icon: ListChecks,
                 permission: 'inventory.history',
             },
             {

@@ -209,3 +209,27 @@ it('gives the inventory permissions to the intended roles only', function () {
         ->and($s->owner->can('suppliers.manage'))->toBeTrue()
         ->and($s->managerA->can('suppliers.manage'))->toBeFalse();
 });
+
+it('sets stock to a counted quantity and values what it finds', function () {
+    ($this->receive)(10, '100.00');
+
+    $down = $this->service->setOnHand($this->s->managerA, $this->s->a, $this->product, 7, $this->doc);
+    expect($down['change'])->toBe(-3)->and($down['movement']->movement_type)->toBe(MovementType::CountAdjustment)
+        ->and($down['movement']->unit_cost)->toBe('100.0000')->and(($this->stock)()->quantity_on_hand)->toBe(7);
+
+    $up = $this->service->setOnHand($this->s->managerA, $this->s->a, $this->product, 12, $this->doc);
+    expect($up['change'])->toBe(5)->and($up['movement']->unit_cost)->toBe('100.0000')->and((string) ($this->stock)()->average_cost)->toBe('100.0000');
+
+    $same = $this->service->setOnHand($this->s->managerA, $this->s->a, $this->product, 12, $this->doc);
+    expect($same)->toBe(['movement' => null, 'change' => 0])->and(InventoryMovement::withoutGlobalScopes()->count())->toBe(3);
+    $this->artisan('inventory:reconcile')->assertSuccessful();
+});
+
+it('values counted stock at the catalog cost when nothing was on hand, and rejects a negative count', function () {
+    $this->product->update(['cost_price' => '42.50']);
+
+    $found = $this->service->setOnHand($this->s->managerA, $this->s->a, $this->product, 4, $this->doc);
+    expect($found['movement']->unit_cost)->toBe('42.5000')->and((string) ($this->stock)()->average_cost)->toBe('42.5000');
+
+    expect(fn () => $this->service->setOnHand($this->s->managerA, $this->s->a, $this->product, -1, $this->doc))->toThrow(InvalidArgumentException::class);
+});

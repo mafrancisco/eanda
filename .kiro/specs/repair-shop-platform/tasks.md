@@ -64,7 +64,7 @@ Legend: `[ ]` open, `[x]` done. Requirement IDs refer to `requirements.md`. Each
 - [x] 4a.4 Receiving, issuance, damaged, returns
 - [x] 4a.5 Adjustments with approval workflow
 - [x] 4a.6 Transfers (request, approve, release, receive, discrepancy)
-- [ ] 4a.7 Physical count workflow
+- [x] 4a.7 Physical count workflow
 - [ ] 4a.8 Suppliers and supplier catalog
 - [ ] 4a.9 Purchase orders, receiving into branch stock, supplier payments
 - [ ] 4a.10 Connect repair parts to inventory (deduct and reverse)

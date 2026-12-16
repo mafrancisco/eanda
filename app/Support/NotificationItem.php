@@ -29,6 +29,7 @@ final class NotificationItem
         return match (true) {
             isset($data['repair_job_id']) => route('repairs.show', $data['repair_job_id'], false),
             isset($data['transfer_id']) => route('inventory.transfers.show', $data['transfer_id'], false),
+            isset($data['count_id']) => route('inventory.counts.show', $data['count_id'], false),
             isset($data['adjustment_id']) => route('inventory.adjustments.show', $data['adjustment_id'], false),
             default => null,
         };

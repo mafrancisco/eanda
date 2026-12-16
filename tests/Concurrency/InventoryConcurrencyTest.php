@@ -14,8 +14,8 @@ use App\Services\StockTransferService;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\Process\Process;
 
-/** Starts `$processes` copies of the same PHP snippet and returns each one's output lines. */
-function runParallel(int $processes, string $code): array
+/** Starts `$processes` copies of the same PHP snippet. */
+function startParallel(int $processes, string $code): array
 {
     $running = [];
     for ($i = 0; $i < $processes; $i++) {
@@ -28,6 +28,12 @@ function runParallel(int $processes, string $code): array
         $running[] = $p;
     }
 
+    return $running;
+}
+
+/** Waits for the processes and returns every output line that starts with "R:". */
+function collectParallel(array $running): array
+{
     $lines = [];
     foreach ($running as $p) {
         $p->wait();
@@ -36,6 +42,12 @@ function runParallel(int $processes, string $code): array
     }
 
     return $lines;
+}
+
+/** Starts `$processes` copies of the same PHP snippet and returns each one's output lines. */
+function runParallel(int $processes, string $code): array
+{
+    return collectParallel(startParallel($processes, $code));
 }
 
 beforeEach(function () {
@@ -121,6 +133,34 @@ it('sends a transfer only once when several people release it at the same moment
     expect($stock->quantity_on_hand)->toBe(6)
         ->and(InventoryMovement::withoutGlobalScopes()->where('movement_type', 'transfer_out')->count())->toBe(1)
         ->and($transfer->fresh()->status)->toBe('in_transit');
+
+    $this->artisan('inventory:reconcile')->assertSuccessful();
+});
+
+it('keeps the ledger exact when stock counts are applied while sales are happening', function () {
+    $service = app(InventoryService::class);
+    $service->move($this->user, $this->branch, $this->product, MovementType::PurchaseReceipt, 40, $this->branch, '10.00');
+
+    $sell = sprintf(
+        '$s = app(%1$s::class); $u = %2$s::find(%3$d); $b = %4$s::find(%5$d); $p = %6$s::find(%7$d);'
+        .'foreach (range(1, 8) as $i) { try { $s->move($u, $b, $p, %8$s::Sale, -1, $b); echo "R:sold\n"; } catch (%9$s) { echo "R:short\n"; } }',
+        InventoryService::class, User::class, $this->user->id, Branch::class, $this->branch->id,
+        Product::class, $this->product->id, MovementType::class, InsufficientStockException::class,
+    );
+    $count = sprintf(
+        '$s = app(%1$s::class); $u = %2$s::find(%3$d); $b = %4$s::find(%5$d); $p = %6$s::find(%7$d);'
+        .'foreach ([25, 30, 12] as $target) { $s->setOnHand($u, $b, $p, $target, $b); echo "R:counted\n"; }',
+        InventoryService::class, User::class, $this->user->id, Branch::class, $this->branch->id, Product::class, $this->product->id,
+    );
+
+    $results = array_count_values(collectParallel([...startParallel(4, $sell), ...startParallel(2, $count)]));
+
+    expect($results['R:counted'])->toBe(6);
+
+    // Whatever order they ran in, the stock row must equal the sum of the ledger and never go negative.
+    $stock = InventoryStock::withoutGlobalScopes()->where('branch_id', $this->branch->id)->first();
+    $ledger = (int) InventoryMovement::withoutGlobalScopes()->where('branch_id', $this->branch->id)->sum('quantity');
+    expect($stock->quantity_on_hand)->toBe($ledger)->and($stock->quantity_on_hand)->toBeGreaterThanOrEqual(0);
 
     $this->artisan('inventory:reconcile')->assertSuccessful();
 });
