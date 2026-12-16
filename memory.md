@@ -154,6 +154,8 @@ php artisan audit:verify
 
 ## Deployment
 
+- **Backups (session 4):** nightly at 19:00 UTC (03:00 Manila) via `/etc/cron.d/eanda-backup`, kept in `/home/ubuntu/backups` on the server. Restore drill passed. **Not off-server yet.** See `docs/operations/backups.md`. Check `last-backup.status` after each deploy.
+
 - **Target:** one AWS EC2 server running Ubuntu 26.04 (small, under 1 GB RAM). SSH access only, with no AWS console access. Address, SSH command, server facts and the plan are in `memory.local.md` on the owner's Mac.
 - **Status (session 4):** deployed from `main` with demo data at https://eanda.shop (DNS at GoDaddy, Elastic IP attached, Let's Encrypt) (every demo password replaced by one generated password, kept in `memory.local.md`). nginx, PHP 8.5 FPM, MySQL 8.4, queue worker and scheduler run. Update with `scripts/deploy.sh` (needs `DEPLOY_HOST` and `DEPLOY_KEY`, see `memory.local.md`).
 - **Agreed approach:**

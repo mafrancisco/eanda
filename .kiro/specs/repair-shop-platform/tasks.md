@@ -122,6 +122,6 @@ Legend: `[ ]` open, `[x]` done. Requirement IDs refer to `requirements.md`. Each
 - [ ] 7.3 Storage disks and permissions
 - [ ] 7.4 HTTPS, security headers, trusted proxies
 - [ ] 7.5 Queue worker and scheduler (supervisor/systemd, cron)
-- [ ] 7.6 Backups with spatie/laravel-backup, restore drill
+- [~] 7.6 Backups with spatie/laravel-backup, restore drill (done with a shell script instead: nightly local backup and restore drill. Still to do: copy off the server. See docs/operations/backups.md)
 - [ ] 7.7 Deployment guide, operations runbook, owner user guide
 - [ ] 7.8 Phase 7 report
