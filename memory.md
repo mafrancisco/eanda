@@ -67,6 +67,12 @@ Questions Q1 to Q12 were not answered one by one, so the defaults in `docs/decis
 - `php artisan inventory:reconcile` replays the ledger and must report no problems.
 - MySQL rejects a CHECK constraint on a column whose foreign key has ON UPDATE CASCADE. Use restrict for those columns.
 
+## Working on this Mac
+
+- **The Mac sleeps during long sessions**, which freezes commands and drops SSH, rsync and git connections (seen in session 4 as hangs at random steps). Run `nohup caffeinate -dimsu -t 7200 &` before deploying or long work. `pmset -g log | grep Sleep` shows it.
+- `scripts/deploy.sh` now times out instead of hanging (SSH keepalives, rsync `--timeout`, a git fetch stall limit). If a deploy stops part-way, check `storage/framework/down` on the server, compare `public/build/manifest.json`, then rerun the script or its server steps.
+- macOS has no `setsid`. Use `nohup ... &` to detach.
+
 ## Rules to never break
 
 - Every tenant table has `organization_id`; branch data has `branch_id`. Records from another branch or organization return 404. The backend enforces all access.
