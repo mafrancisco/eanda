@@ -74,7 +74,8 @@ final class Permissions
                 'services.manage' => 'Create and edit services, categories and packages',
             ],
             'Inventory' => [
-                'inventory.view' => 'View stock levels and movement history',
+                'inventory.view' => 'View stock availability',
+                'inventory.history' => 'View on-hand quantities, the stock movement history and valuation',
                 'inventory.receive' => 'Receive stock directly, with a reason',
                 'inventory.issue' => 'Issue stock for internal use or record damaged stock',
                 'inventory.adjust' => 'Request a stock adjustment',
@@ -127,7 +128,7 @@ final class Permissions
                 'repairs.diagnose', 'repairs.record-labor', 'repairs.custom-charges', 'repairs.approve-estimate', 'prices.override',
                 'repairs.view-device-credentials',
                 'warranties.lookup', 'warranties.manage', 'repairs.print',
-                'inventory.view', 'inventory.receive', 'inventory.issue', 'inventory.adjust', 'inventory.adjust-approve', 'inventory.allow-negative',
+                'inventory.view', 'inventory.history', 'inventory.receive', 'inventory.issue', 'inventory.adjust', 'inventory.adjust-approve', 'inventory.allow-negative',
                 'inventory.count', 'inventory.count-post', 'transfers.request', 'transfers.approve', 'transfers.release', 'transfers.receive',
                 'suppliers.view', 'purchase-orders.create', 'purchase-orders.approve', 'purchase-orders.receive', 'supplier-payments.record',
             ],
@@ -135,7 +136,7 @@ final class Permissions
             RoleName::Technician->value => ['customers.view', 'products.view', 'services.view', 'repairs.view', 'repairs.update', 'repairs.work-status', 'repairs.diagnose', 'repairs.record-labor', 'repairs.view-device-credentials', 'warranties.lookup', 'repairs.print', 'inventory.view'],
             RoleName::InventoryStaff->value => [
                 'products.view', 'products.manage', 'products.view-cost',
-                'inventory.view', 'inventory.receive', 'inventory.issue', 'inventory.adjust', 'inventory.count',
+                'inventory.view', 'inventory.history', 'inventory.receive', 'inventory.issue', 'inventory.adjust', 'inventory.count',
                 'transfers.request', 'transfers.release', 'transfers.receive',
                 'suppliers.view', 'purchase-orders.create', 'purchase-orders.receive',
             ],

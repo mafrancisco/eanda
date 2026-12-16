@@ -11,6 +11,10 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use LogicException;
 
 /**
+ * @property MovementType $movement_type
+ * @property string $reference_type
+ * @property int $reference_id
+ *
  * One line of the append-only stock ledger. MySQL triggers reject UPDATE and DELETE. The model
  * refuses them too, so a mistake fails in PHP before it reaches the database.
  */

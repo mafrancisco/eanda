@@ -1,5 +1,8 @@
 import {
     Boxes,
+    ArrowLeftRight,
+    Banknote,
+    Warehouse,
     Building2,
     Contact,
     ClipboardList,
@@ -19,6 +22,9 @@ import { index as branchesIndex } from '@/routes/admin/branches';
 import { index as productsIndex } from '@/routes/catalog/products';
 import { index as servicesIndex } from '@/routes/catalog/services';
 import { index as customersIndex } from '@/routes/customers';
+import { index as movementsIndex } from '@/routes/inventory/movements';
+import { index as stocksIndex } from '@/routes/inventory/stocks';
+import { index as valuationIndex } from '@/routes/inventory/valuation';
 import { index as repairsIndex, mine as repairsMine } from '@/routes/repairs';
 import { index as warrantiesIndex } from '@/routes/warranties';
 import { index as loginHistoryIndex } from '@/routes/admin/login-history';
@@ -76,6 +82,29 @@ export const navigation: NavGroup[] = [
                 activePrefix: '/catalog/service',
                 icon: Wrench,
                 permission: 'services.view',
+            },
+        ],
+    },
+    {
+        title: 'Inventory',
+        items: [
+            {
+                title: 'Stock Overview',
+                href: stocksIndex(),
+                icon: Warehouse,
+                permission: 'inventory.view',
+            },
+            {
+                title: 'Movement History',
+                href: movementsIndex(),
+                icon: ArrowLeftRight,
+                permission: 'inventory.history',
+            },
+            {
+                title: 'Valuation',
+                href: valuationIndex(),
+                icon: Banknote,
+                permission: 'products.view-cost',
             },
         ],
     },

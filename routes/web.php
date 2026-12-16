@@ -16,6 +16,9 @@ use App\Http\Controllers\Catalog\ServiceController;
 use App\Http\Controllers\Catalog\ServicePackageController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Inventory\MovementController;
+use App\Http\Controllers\Inventory\StockController;
+use App\Http\Controllers\Inventory\ValuationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\RepairController;
 use App\Http\Controllers\RepairPrintController;
@@ -60,6 +63,14 @@ Route::middleware('auth')->group(function () {
     Route::middleware('can:warranties.manage')->group(function () {
         Route::post('warranties/{warranty}/void', [WarrantyController::class, 'invalidate'])->name('warranties.invalidate');
         Route::post('warranties/{warranty}/extend', [WarrantyController::class, 'extend'])->name('warranties.extend');
+    });
+
+    Route::prefix('inventory')->name('inventory.')->group(function () {
+        Route::get('stocks', [StockController::class, 'index'])->middleware('can:inventory.view')->name('stocks.index');
+        Route::middleware('can:inventory.history')->group(function () {
+            Route::get('movements', [MovementController::class, 'index'])->name('movements.index');
+            Route::get('valuation', [ValuationController::class, 'index'])->middleware('can:products.view-cost')->name('valuation.index');
+        });
     });
 
     Route::prefix('catalog')->name('catalog.')->group(function () {

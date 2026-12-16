@@ -2,23 +2,23 @@
 
 ## Decisions (proposed, pending review)
 
-| ID  | Decision                                                   | Alternatives considered        | Reason                                                                             |
-| --- | ---------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------- |
-| D1  | Laravel 13, Inertia 3, Spatie Permission 8                 | Laravel 12                     | Current stable. Required packages declare support.                                 |
-| D2  | Single database, `organization_id` column tenancy          | Database per tenant            | Simpler operations. Adequate for SaaS growth to many small tenants.                |
-| D3  | Roles organization-wide, branch access via pivot           | Spatie Teams per branch        | Matches the brief. Per-branch roles are listed as Q2.                              |
-| D4  | Append-only ledgers enforced by service and MySQL triggers | Application-only enforcement   | Rule 15 asks for immutability. DB-level protection survives app bugs.              |
-| D5  | Moving average costing                                     | FIFO                           | Enough for accurate profit on parts. FIFO needs cost layers. Could be added later. |
-| D6  | Repair job owns one transaction                            | Separate repair billing tables | One payment trail, one receipt path, simpler reporting.                            |
-| D7  | Decimal money with bcmath                                  | Integer centavos               | Matches MySQL DECIMAL and Laravel casts. Value object prevents floats.             |
-| D8  | Chart.js                                                   | ApexCharts                     | Smaller, easier theming.                                                           |
-| D9  | HTML print templates                                       | Printer drivers/ESC-POS        | No client software. ESC-POS can be added later.                                    |
-| D10 | Enums stored as VARCHAR                                    | MySQL ENUM                     | Adding values needs no migration.                                                  |
-| D11 | Database queue/session/cache first                         | Redis                          | No extra infrastructure.                                                           |
-| D12 | TypeScript in Vue                                          | Plain JS                       | Safer refactors across Inertia props.                                              |
-| D13 | Whole-unit stock quantities, average cost to 4 decimals    | Fractional quantities          | Matches `repair_parts`. A 2-decimal average drifts on small purchases. Line totals round to 2 decimals. |
-| D14 | Stock rows are created with ON DUPLICATE KEY UPDATE        | INSERT IGNORE                  | INSERT IGNORE deadlocked under parallel first receipts (found by the concurrency test). |
-| D15 | Supplier payments store a method code until Phase 4b       | `payment_methods` table now    | That table belongs to POS (4b). The code maps onto it later. |
+| ID  | Decision                                                   | Alternatives considered        | Reason                                                                                                                 |
+| --- | ---------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| D1  | Laravel 13, Inertia 3, Spatie Permission 8                 | Laravel 12                     | Current stable. Required packages declare support.                                                                     |
+| D2  | Single database, `organization_id` column tenancy          | Database per tenant            | Simpler operations. Adequate for SaaS growth to many small tenants.                                                    |
+| D3  | Roles organization-wide, branch access via pivot           | Spatie Teams per branch        | Matches the brief. Per-branch roles are listed as Q2.                                                                  |
+| D4  | Append-only ledgers enforced by service and MySQL triggers | Application-only enforcement   | Rule 15 asks for immutability. DB-level protection survives app bugs.                                                  |
+| D5  | Moving average costing                                     | FIFO                           | Enough for accurate profit on parts. FIFO needs cost layers. Could be added later.                                     |
+| D6  | Repair job owns one transaction                            | Separate repair billing tables | One payment trail, one receipt path, simpler reporting.                                                                |
+| D7  | Decimal money with bcmath                                  | Integer centavos               | Matches MySQL DECIMAL and Laravel casts. Value object prevents floats.                                                 |
+| D8  | Chart.js                                                   | ApexCharts                     | Smaller, easier theming.                                                                                               |
+| D9  | HTML print templates                                       | Printer drivers/ESC-POS        | No client software. ESC-POS can be added later.                                                                        |
+| D10 | Enums stored as VARCHAR                                    | MySQL ENUM                     | Adding values needs no migration.                                                                                      |
+| D11 | Database queue/session/cache first                         | Redis                          | No extra infrastructure.                                                                                               |
+| D12 | TypeScript in Vue                                          | Plain JS                       | Safer refactors across Inertia props.                                                                                  |
+| D13 | Whole-unit stock quantities, average cost to 4 decimals    | Fractional quantities          | Matches `repair_parts`. A 2-decimal average drifts on small purchases. Line totals round to 2 decimals.                |
+| D14 | Stock rows are created with ON DUPLICATE KEY UPDATE        | INSERT IGNORE                  | INSERT IGNORE deadlocked under parallel first receipts (found by the concurrency test).                                |
+| D15 | Supplier payments store a method code until Phase 4b       | `payment_methods` table now    | That table belongs to POS (4b). The code maps onto it later.                                                           |
 | D16 | Negative stock needs three things at once                  | A setting alone                | Caller asks, user holds `inventory.allow-negative`, and the branch setting `allow_negative_stock` is on (default off). |
 
 ## Open questions (answer or accept my default)
