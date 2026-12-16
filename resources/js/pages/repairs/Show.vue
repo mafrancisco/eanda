@@ -20,6 +20,7 @@ import {
     show,
     print as printRoute,
     status as statusRoute,
+    update as updateRoute,
 } from '@/routes/repairs';
 import { store as approvalStore } from '@/routes/repairs/approval';
 import { computed } from 'vue';
@@ -72,6 +73,7 @@ const props = defineProps<{
     })[];
     can: {
         overrideBalance: boolean;
+        update: boolean;
         assign: boolean;
         print: boolean;
         viewPasscode: boolean;
@@ -153,6 +155,26 @@ const chosen = computed(() =>
     props.transitions.find((t) => t.code === form.status),
 );
 const owes = computed(() => Number(props.job.balance) > 0);
+
+const textarea =
+    'w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
+
+const detailsForm = useForm({
+    reported_problem: props.job.reported_problem,
+    device_condition: props.job.device_condition ?? '',
+    physical_damage: props.job.physical_damage ?? '',
+    accessories_received: props.job.accessories_received ?? '',
+    priority: props.job.priority,
+    estimated_completion_at:
+        props.job.estimated_completion_at?.slice(0, 10) ?? '',
+    imei: props.device.imei ?? '',
+    serial_number: props.device.serial_number ?? '',
+    color: props.device.color ?? '',
+});
+
+function saveDetails(): void {
+    detailsForm.patch(updateRoute.url(props.job.id), { preserveScroll: true });
+}
 
 const assignForm = useForm({
     technician_id: props.job.technician_id as number | null,
@@ -385,6 +407,144 @@ function changeStatus(): void {
                 </div>
             </form>
         </div>
+
+        <Card v-if="can.update">
+            <CardHeader
+                ><CardTitle class="text-base"
+                    >Edit job details</CardTitle
+                ></CardHeader
+            >
+            <CardContent>
+                <form
+                    class="grid max-w-3xl gap-4 sm:grid-cols-2"
+                    @submit.prevent="saveDetails"
+                >
+                    <FormField
+                        label="Reported problem"
+                        for="edit_reported_problem"
+                        :error="detailsForm.errors.reported_problem"
+                        class="sm:col-span-2"
+                        required
+                    >
+                        <textarea
+                            id="edit_reported_problem"
+                            v-model="detailsForm.reported_problem"
+                            rows="3"
+                            maxlength="2000"
+                            :class="textarea"
+                        />
+                    </FormField>
+                    <FormField
+                        label="Device condition"
+                        for="edit_device_condition"
+                        :error="detailsForm.errors.device_condition"
+                    >
+                        <textarea
+                            id="edit_device_condition"
+                            v-model="detailsForm.device_condition"
+                            rows="2"
+                            maxlength="2000"
+                            :class="textarea"
+                        />
+                    </FormField>
+                    <FormField
+                        label="Physical damage"
+                        for="edit_physical_damage"
+                        :error="detailsForm.errors.physical_damage"
+                    >
+                        <textarea
+                            id="edit_physical_damage"
+                            v-model="detailsForm.physical_damage"
+                            rows="2"
+                            maxlength="2000"
+                            :class="textarea"
+                        />
+                    </FormField>
+                    <FormField
+                        label="Accessories received"
+                        for="edit_accessories_received"
+                        :error="detailsForm.errors.accessories_received"
+                        class="sm:col-span-2"
+                    >
+                        <Input
+                            id="edit_accessories_received"
+                            v-model="detailsForm.accessories_received"
+                            maxlength="1000"
+                        />
+                    </FormField>
+                    <FormField
+                        label="IMEI"
+                        for="edit_imei"
+                        :error="detailsForm.errors.imei"
+                        hint="14 to 16 digits."
+                    >
+                        <Input
+                            id="edit_imei"
+                            v-model="detailsForm.imei"
+                            inputmode="numeric"
+                        />
+                    </FormField>
+                    <FormField
+                        label="Serial number"
+                        for="edit_serial_number"
+                        :error="detailsForm.errors.serial_number"
+                    >
+                        <Input
+                            id="edit_serial_number"
+                            v-model="detailsForm.serial_number"
+                            maxlength="60"
+                        />
+                    </FormField>
+                    <FormField
+                        label="Color"
+                        for="edit_color"
+                        :error="detailsForm.errors.color"
+                    >
+                        <Input
+                            id="edit_color"
+                            v-model="detailsForm.color"
+                            maxlength="50"
+                        />
+                    </FormField>
+                    <FormField
+                        label="Estimated completion"
+                        for="edit_estimated_completion_at"
+                        :error="detailsForm.errors.estimated_completion_at"
+                    >
+                        <Input
+                            id="edit_estimated_completion_at"
+                            v-model="detailsForm.estimated_completion_at"
+                            type="date"
+                        />
+                    </FormField>
+                    <FormField
+                        label="Priority"
+                        for="edit_priority"
+                        :error="detailsForm.errors.priority"
+                    >
+                        <NativeSelect
+                            id="edit_priority"
+                            v-model="detailsForm.priority"
+                            :options="[
+                                { value: 'normal', label: 'Normal' },
+                                { value: 'urgent', label: 'Urgent' },
+                            ]"
+                        />
+                    </FormField>
+                    <div class="sm:col-span-2">
+                        <Button
+                            type="submit"
+                            :disabled="
+                                detailsForm.processing || !detailsForm.isDirty
+                            "
+                        >
+                            <Spinner v-if="detailsForm.processing" />
+                            Save changes
+                        </Button>
+                    </div>
+                </form>
+            </CardContent>
+        </Card>
 
         <Card v-if="can.assign">
             <CardHeader

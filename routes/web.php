@@ -51,7 +51,7 @@ Route::middleware('auth')->group(function () {
     Route::post('repairs/{repair}/approval', [RepairWorkController::class, 'approveEstimate'])->name('repairs.approval.store');
     Route::patch('repairs/{repair}/status', [RepairController::class, 'changeStatus'])->name('repairs.status');
     Route::get('repairs/{repair}/photos/{photo}', [RepairController::class, 'photo'])->whereNumber('photo')->name('repairs.photos.show');
-    Route::resource('repairs', RepairController::class)->only(['index', 'create', 'store', 'show']);
+    Route::resource('repairs', RepairController::class)->only(['index', 'create', 'store', 'show', 'update']);
 
     Route::middleware('can:warranties.lookup')->group(function () {
         Route::get('warranties', [WarrantyController::class, 'index'])->name('warranties.index');

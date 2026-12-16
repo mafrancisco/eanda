@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Actions\Repairs\AssignRepairTechnician;
 use App\Actions\Repairs\ChangeRepairStatus;
+use App\Actions\Repairs\UpdateRepairDetails;
 use App\Enums\RepairStatus;
 use App\Enums\RoleName;
 use App\Http\Requests\Repairs\AssignTechnicianRequest;
 use App\Http\Requests\Repairs\ChangeRepairStatusRequest;
 use App\Http\Requests\Repairs\RepairIntakeRequest;
+use App\Http\Requests\Repairs\UpdateRepairDetailsRequest;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Device;
@@ -170,6 +172,15 @@ class RepairController extends Controller
         return to_route('repairs.show', $job);
     }
 
+    public function update(UpdateRepairDetailsRequest $request, RepairJob $repair, UpdateRepairDetails $action): RedirectResponse
+    {
+        $changed = $action->handle($request->user(), $repair, $request->validated());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $changed ? __('Job details updated.') : __('No changes to save.')]);
+
+        return back();
+    }
+
     public function show(Request $request, RepairJob $repair): Response
     {
         $this->authorize('view', $repair);
@@ -258,6 +269,7 @@ class RepairController extends Controller
                 'overridePrice' => $user->can('prices.override'),
                 'approveEstimate' => $user->can('approveEstimate', $repair),
                 'overrideBalance' => $user->can('repairs.override-balance'),
+                'update' => $user->can('update', $repair),
                 'assign' => $user->can('repairs.assign') && ! RepairStatus::from($repair->status_code)->isTerminal(),
             ],
             'technicians' => $user->can('repairs.assign') && ! RepairStatus::from($repair->status_code)->isTerminal()

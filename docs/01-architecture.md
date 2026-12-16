@@ -121,7 +121,7 @@ Rules: controllers contain no business logic. Only services write to `inventory_
 
 ### 6.4 Repair workflow
 
-- `RepairStatus` enum with a transition map (config-driven, editable labels and colors in settings, but the allowed transitions are code-defined so reporting stays reliable).
+- `RepairStatus` enum with a transition map (labels, colors and the allowed transitions are all code-defined so reporting stays reliable. The planned `repair_statuses` table was dropped in session 4 because nothing used it).
 - `ChangeRepairStatus` action: locks the job, validates the transition and permission, writes `repair_status_histories` (previous, new, user, timestamp, remarks), fires notifications. Completion/release requires balance paid (or manager override with reason), creates the warranty record, and finalizes the linked transaction.
 - Each repair job owns one `transaction` (type `repair`), created at intake. Parts, labor and extra charges become `transaction_items`. The down payment is a `payment` against it. This keeps one payment trail (rule 8).
 - Parts consumed: `repair_parts` creates an `inventory_movement` (type `repair_consumption`) immediately when the technician records the part. Removing a part writes a reversing movement, not a delete (rule 6).

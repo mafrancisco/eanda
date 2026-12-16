@@ -1,6 +1,6 @@
 # Phase 3 report: core business operations
 
-Status: tasks 3.1 to 3.15 complete, this report is 3.16. Live at https://eanda.shop with demo data.
+Status: tasks 3.1 to 3.16 complete. Live at https://eanda.shop with demo data.
 
 ## Exit criterion
 
@@ -14,20 +14,20 @@ Met in code and tests. Not yet confirmed by a person in a browser (see "Not veri
 
 ## Completed features
 
-| Area                | What works                                                                                                                                                                                                       |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Area                | What works                                                                                                                                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Numbering           | `DocumentNumberService` issues numbers per branch and per day (for example `MNL-RJ-260115-0007`) from a locked sequence row. A rolled-back save gives the number back. A parallel-intake test covers concurrent issuing. |
-| Customers           | Create, edit, search, duplicate warning, profile with repair and warranty history.                                                                                                                               |
-| Catalog             | Products and categories, device brands and models, compatibilities, service categories, services, packages. Stock is not included (Phase 4a).                                                                    |
-| Repair intake       | Quick-add customer, device, problem, condition, accessories, photos, encrypted passcode. Intake stores snapshots of customer, branch and business details.                                                       |
-| Status workflow     | Transition map in code, `ChangeRepairStatus` action, status history (append-only by trigger), role limits, release rules.                                                                                        |
-| Assignment          | Technician assignment, My Jobs board, job list filters and search.                                                                                                                                               |
-| Diagnosis and cost  | Diagnosis, procedure notes, customer approval of the estimate, labor and additional charges.                                                                                                                     |
-| Passcode            | Hidden by default. Reveal needs permission, is throttled and audited. Cleared on release or cancel.                                                                                                              |
-| Warranty            | Issued on release. Lookup, claim jobs, void, extend.                                                                                                                                                             |
-| Printables          | Service order and claim stub at 58 mm, 80 mm and A4, with a Code 39 barcode.                                                                                                                                     |
-| Notifications       | Assigned, status change and ready-for-pickup notifications. Bell with 60 s polling, preferences page, customer notifier hook (no-op until SMS or email is chosen).                                               |
-| Added after Phase 3 | Login screen shows the business name and logo from Settings (session 4).                                                                                                                                         |
+| Customers           | Create, edit, search, duplicate warning, profile with repair and warranty history.                                                                                                                                       |
+| Catalog             | Products and categories, device brands and models, compatibilities, service categories, services, packages. Stock is not included (Phase 4a).                                                                            |
+| Repair intake       | Quick-add customer, device, problem, condition, accessories, photos, encrypted passcode. Intake stores snapshots of customer, branch and business details.                                                               |
+| Status workflow     | Transition map in code, `ChangeRepairStatus` action, status history (append-only by trigger), role limits, release rules.                                                                                                |
+| Assignment          | Technician assignment, My Jobs board, job list filters and search.                                                                                                                                                       |
+| Diagnosis and cost  | Diagnosis, procedure notes, customer approval of the estimate, labor and additional charges.                                                                                                                             |
+| Passcode            | Hidden by default. Reveal needs permission, is throttled and audited. Cleared on release or cancel.                                                                                                                      |
+| Warranty            | Issued on release. Lookup, claim jobs, void, extend.                                                                                                                                                                     |
+| Printables          | Service order and claim stub at 58 mm, 80 mm and A4, with a Code 39 barcode.                                                                                                                                             |
+| Notifications       | Assigned, status change and ready-for-pickup notifications. Bell with 60 s polling, preferences page, customer notifier hook (no-op until SMS or email is chosen).                                                       |
+| Added after Phase 3 | Login screen shows the business name and logo from Settings (session 4).                                                                                                                                                 |
 
 ## Size of the change since Phase 2
 
@@ -35,7 +35,7 @@ Met in code and tests. Not yet confirmed by a person in a browser (see "Not veri
 
 ## Tests and checks (run in session 4)
 
-- Pest: 335 passed, 2,989 assertions, about 48 s.
+- Pest: 346 passed, 3,057 assertions, about 50 s (after the session 4 job-edit work).
 - Larastan level 7: no errors. Pint: clean. `vue-tsc`: clean. Frontend lint and format: clean.
 - Tests added in the 3.15 review: route isolation across branches and organizations, login, role matrix, all status pairs, disguised uploads, parallel intake.
 
@@ -53,11 +53,11 @@ Met in code and tests. Not yet confirmed by a person in a browser (see "Not veri
 - No printout has been printed on a real thermal printer or A4 printer.
 - No backups exist yet. The server has the only copy of the data (task 7.6).
 
-## Open items for the owner
+## Open items for the owner: resolved in session 4
 
-1. **Edit job details after intake (`repairs.update`).** The approved permission matrix includes it (Cashier before diagnosis, Technician on own jobs, Manager and up). No task covers it and nothing is built. Staff cannot correct an intake mistake today. **Recommended: add it as its own task before Phase 4.**
-2. **Q13:** warranty lookup only finds warranties in branches the user can access. Default is "no cross-branch lookup". Needs a decision if customers should be served at any branch.
-3. **`repair_statuses` table is unused.** Either wire it up for editable status labels and colors, or drop it in a migration.
+1. **Edit job details after intake (`repairs.update`):** built. A new permission `repairs.update` (Manager and up, Cashier before diagnosis, Technician on their own open jobs) and an "Edit job details" card on the job page. It changes problem, condition, physical damage, accessories, IMEI, serial number, color, due date and priority. Money, status, technician and passcode keep their own screens. Each change is audited with old and new values. 11 new tests.
+2. **Q13:** answered "no". Warranty lookup stays limited to the user's branches.
+3. **`repair_statuses` table:** dropped (migration `2026_12_16_000100`). Status labels and colors stay in the `RepairStatus` enum.
 
 ## Known limits (planned work, not defects)
 

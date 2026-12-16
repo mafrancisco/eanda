@@ -184,19 +184,19 @@ it('grants Phase 3 permissions exactly as the documented matrix says', function 
         ->and($phase3($defaults[RoleName::BranchManager->value]))->toBe($sorted([
             'customers.view', 'customers.create', 'customers.update',
             'products.view', 'products.view-cost', 'services.view', 'prices.override',
-            'repairs.view', 'repairs.view-all', 'repairs.create', 'repairs.assign', 'repairs.update-status',
+            'repairs.view', 'repairs.view-all', 'repairs.create', 'repairs.update', 'repairs.assign', 'repairs.update-status',
             'repairs.cancel', 'repairs.cancel-started', 'repairs.release', 'repairs.override-balance',
             'repairs.diagnose', 'repairs.record-labor', 'repairs.custom-charges', 'repairs.approve-estimate',
             'repairs.view-device-credentials', 'repairs.print', 'warranties.lookup', 'warranties.manage',
         ]))
         ->and($phase3($defaults[RoleName::Cashier->value]))->toBe($sorted([
             'customers.view', 'customers.create', 'customers.update', 'products.view', 'services.view',
-            'repairs.view', 'repairs.view-all', 'repairs.create', 'repairs.send-to-diagnosis', 'repairs.cancel',
+            'repairs.view', 'repairs.view-all', 'repairs.create', 'repairs.update', 'repairs.send-to-diagnosis', 'repairs.cancel',
             'repairs.release', 'repairs.approve-estimate', 'repairs.print', 'warranties.lookup',
         ]))
         ->and($phase3($defaults[RoleName::Technician->value]))->toBe($sorted([
             'customers.view', 'products.view', 'services.view',
-            'repairs.view', 'repairs.work-status', 'repairs.diagnose', 'repairs.record-labor',
+            'repairs.view', 'repairs.update', 'repairs.work-status', 'repairs.diagnose', 'repairs.record-labor',
             'repairs.view-device-credentials', 'repairs.print', 'warranties.lookup',
         ]))
         ->and($phase3($defaults[RoleName::InventoryStaff->value]))->toBe($sorted(['products.view', 'products.manage', 'products.view-cost']));

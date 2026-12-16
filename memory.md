@@ -10,10 +10,10 @@ Multi-branch cellphone repair shop management system. Workspace: `/Users/mafranc
 
 - **Phase 1 (planning):** done, approved by the owner.
 - **Phase 2 (foundation):** done.
-- **Phase 3 (core business operations):** done, report in `docs/reports/phase-3.md` (3.16). Open: `repairs.update` is missing (recommended as its own task before Phase 4), Q13, and the unused `repair_statuses` table. **Next: owner decisions on those, nightly backups, then Phase 4a or 4b.**
-- 335 tests pass (about 50 s). See `git log` for the latest commit.
+- **Phase 3 (core business operations):** done, report in `docs/reports/phase-3.md` (3.16). The three open items were resolved in session 4: `repairs.update` built, Q13 answered no, `repair_statuses` dropped. **Next: nightly backups, then Phase 4a or 4b.**
+- 346 tests pass (about 50 s). See `git log` for the latest commit.
 - The dev database `eranon` holds only seeded demo data. Rebuild it any time with `php artisan migrate:fresh --seed` (about 5 s).
-- **Session 3 ended while waiting for the owner's answers about deployment** (see "Waiting on the owner"). The owner is switching to another Kiro account. Nothing has been installed on the production server yet.
+- **Session 4:** deployed to production (https://eanda.shop, demo data), login page branding, Phase 3 report, `repairs.update` built, `repair_statuses` dropped.
 
 | Session | Work                                                                | Result                                       |
 | ------- | ------------------------------------------------------------------- | -------------------------------------------- |
@@ -21,15 +21,9 @@ Multi-branch cellphone repair shop management system. Workspace: `/Users/mafranc
 | 2       | Phase 2 foundation                                                  | Committed, 98 tests                          |
 | 3       | Phase 3 tasks 3.1 to 3.15, GitHub push, production server inspected | Committed and pushed, 334 tests              |
 
-## Waiting on the owner (ask these first next session)
+## Waiting on the owner
 
-1. **Deployment choices** (the full plan is in `memory.local.md`):
-    - **Data on the server:** a) an empty system with one administrator account and a generated password saved in `memory.local.md` (recommended), or b) the demo data with every demo password replaced by one strong generated password. The demo password `password` must never reach a public server.
-    - **Branch to deploy:** `main` (recommended, with `orak` for ongoing work) or `orak` directly.
-    - **Elastic IP:** the owner has to attach one in the AWS console. Without it the IP changes on stop and start, and the HTTPS hostname breaks. The owner can also reply "go with defaults" (1a, `main`).
-2. **`repairs.update` (edit job details after intake):** add it before closing Phase 3, or record it as an open item in the 3.16 report.
-3. **Q13:** should warranty lookup work across branches?
-4. **The unused `repair_statuses` table:** wire it up for editable labels and colors, or drop it.
+Nothing is blocking. Decide next: nightly database backups on the server (suggested first), then Phase 4a (inventory) or Phase 4b (POS and cash).
 
 ## Git and GitHub
 
@@ -58,7 +52,7 @@ Laravel 13, Vue 3 + TypeScript, Inertia 3 (with Wayfinder route helpers), Tailwi
 
 Questions Q1 to Q12 were not answered one by one, so the defaults in `docs/decisions.md` apply: Super Admin is the top admin inside this business; one role set per user across branches; tax configurable, default 0%, prices inclusive; 58 mm, 80 mm and A4 printing by CSS; walk-in sales need full payment; transfers approved by the source branch manager or owner; Linux VPS without Redis; passcode cleared on release or cancel; no data import; LTS Node.
 
-**Q13 (added in session 3, unanswered):** warranty lookup only finds warranties in branches the user can access. Ask the owner whether customers should be served across branches.
+**Q13 (answered in session 4: no):** warranty lookup only finds warranties in branches the user can access.
 
 ## Rules to never break
 
@@ -111,7 +105,6 @@ Questions Q1 to Q12 were not answered one by one, so the defaults in `docs/decis
 
 - **Phase 4a:** repair parts with stock deduction and reversal (`repair_parts` table ready). Add the foreign keys `repair_parts.inventory_movement_id` and `products.supplier_id`. Add notification types for low stock and transfers.
 - **Phase 4b:** a linked transaction per repair job, created at intake, plus down payment and payments. Release finalizes the transaction. Add the foreign keys `repair_jobs.transaction_id` and `repair_parts.transaction_item_id`. Replace the demo seeder's simulated payment with real payments.
-- **Not built, decide when:** the `repair_statuses` table and the `RepairStatusDefinition` model exist but nothing uses them. Status labels and colors come from the `RepairStatus` enum. The spec says labels and colors are editable in settings. Seed and use the table, or drop it.
 - **Not built:** warranty expiry reminders (`warranty:remind`, needs the scheduler).
 
 ## Commands
@@ -132,8 +125,6 @@ php artisan audit:verify
 - `composer ci:check` runs all the steps above, but it sometimes hangs. Use the direct commands.
 
 ## Open items and blockers
-
-- **Missing feature found in the 3.15 review:** `repairs.update` (edit job details after intake: problem, condition, IMEI, due date, priority) is in the approved matrix (Cashier before diagnosis, Technician on own jobs, Manager and up) but no task in `tasks.md` covers it and nothing is built. Staff cannot correct an intake mistake today. Ask the owner whether to add it before closing Phase 3.
 
 - **Composer crashes:** `composer require` and `composer show` exit 139 (segfault) on PHP 8.5.0 with Composer 2.9.2. Disabling opcache, the JIT, PCRE JIT and extra extensions didn't help. Scripts still run. This blocks every new package. Try `brew upgrade php composer`, or run Composer with another PHP version.
 - **Not checked in a browser:** none of the Phase 3 screens has been clicked through in a browser yet. Printouts haven't been printed on a thermal printer.

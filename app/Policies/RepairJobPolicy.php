@@ -87,6 +87,24 @@ class RepairJobPolicy
         return $this->onOpenJob($user, $job, 'repairs.approve-estimate');
     }
 
+    /**
+     * Edit details after intake. Staff who cannot diagnose (cashiers) may only fix a job
+     * while it is still Received. Technicians reach only their own jobs through view().
+     */
+    public function update(User $user, RepairJob $job): Response
+    {
+        $open = $this->onOpenJob($user, $job, 'repairs.update');
+        if ($open->denied()) {
+            return $open;
+        }
+
+        if (! $user->can('repairs.diagnose') && $job->status_code !== RepairStatus::Received->value) {
+            return Response::deny(__('Details can only be edited before diagnosis starts.'));
+        }
+
+        return Response::allow();
+    }
+
     public function create(User $user): bool
     {
         return $user->can('repairs.create');
