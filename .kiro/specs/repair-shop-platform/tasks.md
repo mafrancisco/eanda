@@ -61,8 +61,8 @@ Legend: `[ ]` open, `[x]` done. Requirement IDs refer to `requirements.md`. Each
 - [x] 4a.1 Migrations: stocks, movements, adjustments, transfers, counts, suppliers, supplier_products, POs, receipts, supplier payments
 - [x] 4a.2 `InventoryService` (move, locks, negative rule, average cost) and `inventory:reconcile`
 - [x] 4a.3 Stock overview, movement history, valuation views
-- [ ] 4a.4 Receiving, issuance, damaged, returns
-- [ ] 4a.5 Adjustments with approval workflow
+- [x] 4a.4 Receiving, issuance, damaged, returns
+- [x] 4a.5 Adjustments with approval workflow
 - [ ] 4a.6 Transfers (request, approve, release, receive, discrepancy)
 - [ ] 4a.7 Physical count workflow
 - [ ] 4a.8 Suppliers and supplier catalog

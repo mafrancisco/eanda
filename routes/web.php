@@ -16,7 +16,10 @@ use App\Http\Controllers\Catalog\ServiceController;
 use App\Http\Controllers\Catalog\ServicePackageController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Inventory\AdjustmentController;
 use App\Http\Controllers\Inventory\MovementController;
+use App\Http\Controllers\Inventory\ProductSearchController;
+use App\Http\Controllers\Inventory\ReceivingController;
 use App\Http\Controllers\Inventory\StockController;
 use App\Http\Controllers\Inventory\ValuationController;
 use App\Http\Controllers\NotificationController;
@@ -66,10 +69,30 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::prefix('inventory')->name('inventory.')->group(function () {
-        Route::get('stocks', [StockController::class, 'index'])->middleware('can:inventory.view')->name('stocks.index');
+        Route::middleware('can:inventory.view')->group(function () {
+            Route::get('stocks', [StockController::class, 'index'])->name('stocks.index');
+            Route::get('product-search', ProductSearchController::class)->name('products.search');
+        });
         Route::middleware('can:inventory.history')->group(function () {
             Route::get('movements', [MovementController::class, 'index'])->name('movements.index');
             Route::get('valuation', [ValuationController::class, 'index'])->middleware('can:products.view-cost')->name('valuation.index');
+            Route::get('receiving', [ReceivingController::class, 'index'])->name('receiving.index');
+            Route::get('adjustments', [AdjustmentController::class, 'index'])->name('adjustments.index');
+        });
+        Route::middleware('can:inventory.receive')->group(function () {
+            Route::get('receiving/create', [ReceivingController::class, 'create'])->name('receiving.create');
+            Route::post('receiving', [ReceivingController::class, 'store'])->name('receiving.store');
+        });
+        // Creating an adjustment needs the permission for its reason, which the request checks.
+        Route::get('adjustments/create', [AdjustmentController::class, 'create'])->name('adjustments.create');
+        Route::post('adjustments', [AdjustmentController::class, 'store'])->name('adjustments.store');
+        Route::middleware('can:inventory.history')->group(function () {
+            Route::get('receiving/{receipt}', [ReceivingController::class, 'show'])->whereNumber('receipt')->name('receiving.show');
+            Route::get('adjustments/{adjustment}', [AdjustmentController::class, 'show'])->whereNumber('adjustment')->name('adjustments.show');
+        });
+        Route::middleware('can:inventory.adjust-approve')->group(function () {
+            Route::post('adjustments/{adjustment}/approve', [AdjustmentController::class, 'approve'])->whereNumber('adjustment')->name('adjustments.approve');
+            Route::post('adjustments/{adjustment}/reject', [AdjustmentController::class, 'reject'])->whereNumber('adjustment')->name('adjustments.reject');
         });
     });
 
