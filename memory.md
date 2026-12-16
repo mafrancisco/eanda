@@ -54,6 +54,8 @@ Questions Q1 to Q12 were not answered one by one, so the defaults in `docs/decis
 
 **Q13 (answered in session 4: no):** warranty lookup only finds warranties in branches the user can access.
 
+- **nginx header buffer:** the job page sends about 4.3 KB of response headers (Vite preload `Link`). Production needs `fastcgi_buffer_size 32k` or the page returns 502. Keep it if the nginx config is ever rebuilt.
+
 ## Rules to never break
 
 - Every tenant table has `organization_id`; branch data has `branch_id`. Records from another branch or organization return 404. The backend enforces all access.
