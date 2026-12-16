@@ -7,7 +7,9 @@ set -euo pipefail
 : "${DEPLOY_HOST:?Set DEPLOY_HOST, e.g. ubuntu@host}"
 : "${DEPLOY_KEY:?Set DEPLOY_KEY, the path to the SSH private key}"
 APP_DIR=/var/www/eanda
-SSH=(ssh -i "$DEPLOY_KEY" "$DEPLOY_HOST")
+# A dropped connection must fail the deploy, not hang it. Keepalives detect a dead link in about a minute.
+SSH_OPTS=(-i "$DEPLOY_KEY" -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
+SSH=(ssh "${SSH_OPTS[@]}" "$DEPLOY_HOST")
 
 [ "$(git rev-parse --abbrev-ref HEAD)" = "main" ] || { echo "Check out main first (git checkout main)."; exit 1; }
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "Uncommitted changes. Commit or stash first."; exit 1; }
@@ -18,7 +20,7 @@ echo "==> Building assets"
 export PATH="/opt/homebrew/opt/node@24/bin:$PATH"   # Node 25 is broken on this Mac
 npm run build >/dev/null
 echo "==> Copying assets"
-rsync -az --delete -e "ssh -i $DEPLOY_KEY" public/build/ "$DEPLOY_HOST:$APP_DIR/public/build/"
+rsync -az --delete --timeout=60 -e "ssh ${SSH_OPTS[*]}" public/build/ "$DEPLOY_HOST:$APP_DIR/public/build/"
 
 echo "==> Updating the server"
 "${SSH[@]}" bash -s <<REMOTE
