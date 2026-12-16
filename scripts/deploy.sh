@@ -13,7 +13,8 @@ SSH=(ssh "${SSH_OPTS[@]}" "$DEPLOY_HOST")
 
 [ "$(git rev-parse --abbrev-ref HEAD)" = "main" ] || { echo "Check out main first (git checkout main)."; exit 1; }
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "Uncommitted changes. Commit or stash first."; exit 1; }
-git fetch -q origin
+# Give up if GitHub stops sending data for 20 seconds, instead of waiting forever.
+GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=20 git fetch -q origin
 [ "$(git rev-parse origin/main)" = "$(git rev-parse main)" ] || { echo "Local main differs from origin/main. Push or pull first."; exit 1; }
 
 echo "==> Building assets"
