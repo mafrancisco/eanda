@@ -2,6 +2,7 @@ import {
     Boxes,
     ArrowLeftRight,
     PackagePlus,
+    Truck,
     ClipboardCheck,
     Banknote,
     Warehouse,
@@ -27,6 +28,7 @@ import { index as customersIndex } from '@/routes/customers';
 import { index as adjustmentsIndex } from '@/routes/inventory/adjustments';
 import { index as movementsIndex } from '@/routes/inventory/movements';
 import { index as receivingIndex } from '@/routes/inventory/receiving';
+import { index as transfersIndex } from '@/routes/inventory/transfers';
 import { index as stocksIndex } from '@/routes/inventory/stocks';
 import { index as valuationIndex } from '@/routes/inventory/valuation';
 import { index as repairsIndex, mine as repairsMine } from '@/routes/repairs';
@@ -108,6 +110,12 @@ export const navigation: NavGroup[] = [
                 title: 'Adjustments',
                 href: adjustmentsIndex(),
                 icon: ClipboardCheck,
+                permission: 'inventory.history',
+            },
+            {
+                title: 'Transfers',
+                href: transfersIndex(),
+                icon: Truck,
                 permission: 'inventory.history',
             },
             {

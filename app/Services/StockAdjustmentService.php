@@ -25,6 +25,7 @@ class StockAdjustmentService
         private readonly InventoryService $inventory,
         private readonly DocumentNumberService $numbers,
         private readonly AuditLogger $audit,
+        private readonly StockNotifier $notifier,
     ) {}
 
     /**
@@ -35,7 +36,7 @@ class StockAdjustmentService
         abort_unless($actor->can($reason->permission()), 403);
 
         try {
-            return DB::transaction(function () use ($actor, $branch, $reason, $items, $notes): InventoryAdjustment {
+            $adjustment = DB::transaction(function () use ($actor, $branch, $reason, $items, $notes): InventoryAdjustment {
                 $adjustment = new InventoryAdjustment;
                 $adjustment->forceFill([
                     'organization_id' => $branch->organization_id,
@@ -74,6 +75,12 @@ class StockAdjustmentService
         } catch (InsufficientStockException $e) {
             throw ValidationException::withMessages(['items' => $e->getMessage()]);
         }
+
+        if ($adjustment->status === InventoryAdjustment::PENDING) {
+            $this->notifier->adjustmentPending($adjustment, $actor);
+        }
+
+        return $adjustment;
     }
 
     public function approve(User $actor, InventoryAdjustment $adjustment): InventoryAdjustment

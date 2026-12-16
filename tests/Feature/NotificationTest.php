@@ -175,7 +175,7 @@ it('lets a user mute one branch only', function () {
 it('shows and saves notification settings, rejecting other branches and unknown types', function () {
     $this->actingAs($this->s->cashierA)->get(route('notification-preferences.edit'))
         ->assertOk()
-        ->assertInertia(fn (Assert $p) => $p->component('settings/Notifications')->has('types', 3)->has('branches', 1)
+        ->assertInertia(fn (Assert $p) => $p->component('settings/Notifications')->has('types', count(NotificationType::cases()))->has('branches', 1)
             ->where('matrix', fn ($matrix) => $matrix['repair.ready']['all'] === true && $matrix['repair.ready'][(string) $this->s->a->id] === true));
 
     $this->actingAs($this->s->cashierA)->put(route('notification-preferences.update'), ['preferences' => [['type' => 'repair.ready', 'branch_id' => $this->s->b->id, 'enabled' => false]]])

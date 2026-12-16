@@ -26,6 +26,8 @@ it('renders every administration screen with an existing Vue page', function (st
     ['inventory.receiving.create', [], 'inventory/receiving/Create'],
     ['inventory.adjustments.index', [], 'inventory/adjustments/Index'],
     ['inventory.adjustments.create', [], 'inventory/adjustments/Create'],
+    ['inventory.transfers.index', [], 'inventory/transfers/Index'],
+    ['inventory.transfers.create', [], 'inventory/transfers/Create'],
     ['catalog.products.index', [], 'catalog/products/Index'],
     ['catalog.products.create', [], 'catalog/products/Form'],
     ['catalog.product-categories.index', [], 'catalog/Categories'],

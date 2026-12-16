@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Enums\NotificationType;
+use Illuminate\Notifications\Notification;
+
+/** In-app notification about a stock document. Stores plain text and ids only. */
+class StockNotification extends Notification
+{
+    public function __construct(
+        public readonly NotificationType $kind,
+        public readonly int $branchId,
+        public readonly string $title,
+        public readonly string $body,
+        public readonly ?int $transferId = null,
+        public readonly ?int $adjustmentId = null,
+    ) {}
+
+    /** @return list<string> */
+    public function via(object $notifiable): array
+    {
+        return ['database'];
+    }
+
+    /** @return array<string, mixed> */
+    public function toArray(object $notifiable): array
+    {
+        return array_filter([
+            'kind' => $this->kind->value,
+            'branch_id' => $this->branchId,
+            'title' => $this->title,
+            'body' => $this->body,
+            'transfer_id' => $this->transferId,
+            'adjustment_id' => $this->adjustmentId,
+        ], fn ($v) => $v !== null);
+    }
+}

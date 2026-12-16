@@ -5,10 +5,13 @@ use App\Exceptions\InsufficientStockException;
 use App\Models\Branch;
 use App\Models\InventoryMovement;
 use App\Models\InventoryStock;
+use App\Models\InventoryTransfer;
 use App\Models\Organization;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\InventoryService;
+use App\Services\StockTransferService;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\Process\Process;
 
 /** Starts `$processes` copies of the same PHP snippet and returns each one's output lines. */
@@ -87,6 +90,37 @@ it('creates one stock row and the right totals when first receipts race', functi
         ->and($stocks->first()->quantity_on_hand)->toBe(48)
         ->and((string) $stocks->first()->average_cost)->toBe('10.0000')
         ->and(InventoryMovement::withoutGlobalScopes()->count())->toBe(24);
+
+    $this->artisan('inventory:reconcile')->assertSuccessful();
+});
+
+it('sends a transfer only once when several people release it at the same moment', function () {
+    $s = scenario();
+    $product = Product::factory()->create(['organization_id' => $s->organization->id]);
+    $service = app(InventoryService::class);
+    $service->move($s->managerA, $s->a, $product, MovementType::PurchaseReceipt, 10, $s->a, '100.00');
+
+    $transfers = app(StockTransferService::class);
+    $transfers->request($s->managerB, $s->a, $s->b, [['product_id' => $product->id, 'quantity' => 4]], null);
+    $transfer = InventoryTransfer::withoutGlobalScopes()->firstOrFail();
+    $transfers->approve($s->managerA, $transfer);
+
+    $code = sprintf(
+        '$t = %1$s::withoutGlobalScopes()->find(%2$d); $u = %3$s::find(%4$d);'
+        .'foreach (range(1, 2) as $i) { try { app(%5$s::class)->release($u, $t); echo "R:sent\n"; }'
+        .' catch (%6$s) { echo "R:refused\n"; } }',
+        InventoryTransfer::class, $transfer->id, User::class, $s->inventoryA->id, StockTransferService::class, ValidationException::class,
+    );
+
+    $results = array_count_values(runParallel(5, $code));
+
+    // Ten attempts, one winner. The rest see that it already moved on.
+    expect($results['R:sent'])->toBe(1)->and($results['R:refused'])->toBe(9);
+
+    $stock = InventoryStock::withoutGlobalScopes()->where('branch_id', $s->a->id)->where('product_id', $product->id)->first();
+    expect($stock->quantity_on_hand)->toBe(6)
+        ->and(InventoryMovement::withoutGlobalScopes()->where('movement_type', 'transfer_out')->count())->toBe(1)
+        ->and($transfer->fresh()->status)->toBe('in_transit');
 
     $this->artisan('inventory:reconcile')->assertSuccessful();
 });

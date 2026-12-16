@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\NotificationType;
+use App\Models\InventoryAdjustment;
+use App\Models\InventoryTransfer;
+use App\Models\User;
+use App\Notifications\StockNotification;
+use Illuminate\Support\Collection;
+
+/**
+ * In-app notifications for stock documents. Runs after the change is saved and never lets a
+ * notification problem break the workflow.
+ */
+class StockNotifier
+{
+    public function __construct(private readonly NotificationPreferences $preferences) {}
+
+    public function transferRequested(InventoryTransfer $transfer, User $actor): void
+    {
+        $this->safely(function () use ($transfer, $actor) {
+            $transfer->loadMissing(['fromBranch:id,name', 'toBranch:id,name']);
+
+            $this->send($this->staffWith('transfers.approve', $transfer->from_branch_id), $actor, NotificationType::TransferRequested, $transfer->from_branch_id,
+                __('Transfer :number needs approval', ['number' => $transfer->transfer_number]),
+                __(':to is asking :from for stock', ['to' => $transfer->toBranch->name, 'from' => $transfer->fromBranch->name]),
+                transferId: $transfer->id);
+        });
+    }
+
+    public function transferDecided(InventoryTransfer $transfer, bool $approved, User $actor): void
+    {
+        $this->safely(function () use ($transfer, $approved, $actor) {
+            $requester = User::query()->where('is_active', true)->find($transfer->requested_by);
+
+            if ($requester) {
+                $this->send(collect([$requester]), $actor, NotificationType::TransferDecided, $transfer->from_branch_id,
+                    $approved
+                        ? __('Transfer :number was approved', ['number' => $transfer->transfer_number])
+                        : __('Transfer :number was rejected', ['number' => $transfer->transfer_number]),
+                    $approved ? __('Approved by :name', ['name' => $actor->name]) : (string) $transfer->decision_note,
+                    transferId: $transfer->id);
+            }
+
+            // An approved transfer is now waiting to be packed at the source.
+            if ($approved) {
+                $this->send($this->staffWith('transfers.release', $transfer->from_branch_id), $actor, NotificationType::TransferDecided, $transfer->from_branch_id,
+                    __('Transfer :number is ready to release', ['number' => $transfer->transfer_number]), __('Approved by :name', ['name' => $actor->name]),
+                    transferId: $transfer->id);
+            }
+        });
+    }
+
+    public function transferShipped(InventoryTransfer $transfer, User $actor): void
+    {
+        $this->safely(function () use ($transfer, $actor) {
+            $transfer->loadMissing('fromBranch:id,name');
+
+            $this->send($this->staffWith('transfers.receive', $transfer->to_branch_id), $actor, NotificationType::TransferShipped, $transfer->to_branch_id,
+                __('Transfer :number is on its way', ['number' => $transfer->transfer_number]),
+                __('Sent from :from. Count it when it arrives.', ['from' => $transfer->fromBranch->name]),
+                transferId: $transfer->id);
+        });
+    }
+
+    public function transferReceived(InventoryTransfer $transfer, User $actor): void
+    {
+        $this->safely(function () use ($transfer, $actor) {
+            $short = $transfer->has_discrepancy;
+            $title = $short
+                ? __('Transfer :number arrived short', ['number' => $transfer->transfer_number])
+                : __('Transfer :number was received', ['number' => $transfer->transfer_number]);
+            $body = $short ? __('A manager has to resolve the difference.') : __('Received by :name', ['name' => $actor->name]);
+
+            $people = User::query()->where('is_active', true)->whereIn('id', array_filter([$transfer->requested_by, $transfer->released_by]))->get();
+            $this->send($people, $actor, NotificationType::TransferReceived, $transfer->from_branch_id, $title, $body, transferId: $transfer->id);
+
+            if ($short) {
+                $this->send($this->staffWith('transfers.approve', $transfer->from_branch_id)->reject(fn (User $u) => $people->contains('id', $u->id)), $actor, NotificationType::TransferReceived, $transfer->from_branch_id, $title, $body, transferId: $transfer->id);
+            }
+        });
+    }
+
+    public function adjustmentPending(InventoryAdjustment $adjustment, User $actor): void
+    {
+        $this->safely(function () use ($adjustment, $actor) {
+            $this->send($this->staffWith('inventory.adjust-approve', $adjustment->branch_id), $actor, NotificationType::AdjustmentPending, $adjustment->branch_id,
+                __('Adjustment :number needs approval', ['number' => $adjustment->adjustment_number]),
+                __(':reason, requested by :name', ['reason' => $adjustment->reason->label(), 'name' => $actor->name]),
+                adjustmentId: $adjustment->id);
+        });
+    }
+
+    /** @return Collection<int, User> Active staff holding the permission who work in the branch. */
+    private function staffWith(string $permission, int $branchId): Collection
+    {
+        return User::query()->where('is_active', true)->permission($permission)->get()
+            ->filter(fn (User $u) => $u->canAccessBranch($branchId))->values();
+    }
+
+    /** @param  Collection<int, User>  $recipients */
+    private function send(Collection $recipients, User $actor, NotificationType $type, int $branchId, string $title, string $body, ?int $transferId = null, ?int $adjustmentId = null): void
+    {
+        foreach ($recipients as $recipient) {
+            if ($recipient->id === $actor->id || ! $this->preferences->enabled($recipient, $type, $branchId)) {
+                continue;
+            }
+
+            $recipient->notify(new StockNotification($type, $branchId, $title, $body, $transferId, $adjustmentId));
+        }
+    }
+
+    private function safely(callable $work): void
+    {
+        try {
+            $work();
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+}

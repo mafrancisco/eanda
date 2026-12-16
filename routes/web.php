@@ -21,6 +21,7 @@ use App\Http\Controllers\Inventory\MovementController;
 use App\Http\Controllers\Inventory\ProductSearchController;
 use App\Http\Controllers\Inventory\ReceivingController;
 use App\Http\Controllers\Inventory\StockController;
+use App\Http\Controllers\Inventory\TransferController;
 use App\Http\Controllers\Inventory\ValuationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\RepairController;
@@ -78,6 +79,7 @@ Route::middleware('auth')->group(function () {
             Route::get('valuation', [ValuationController::class, 'index'])->middleware('can:products.view-cost')->name('valuation.index');
             Route::get('receiving', [ReceivingController::class, 'index'])->name('receiving.index');
             Route::get('adjustments', [AdjustmentController::class, 'index'])->name('adjustments.index');
+            Route::get('transfers', [TransferController::class, 'index'])->name('transfers.index');
         });
         Route::middleware('can:inventory.receive')->group(function () {
             Route::get('receiving/create', [ReceivingController::class, 'create'])->name('receiving.create');
@@ -86,10 +88,24 @@ Route::middleware('auth')->group(function () {
         // Creating an adjustment needs the permission for its reason, which the request checks.
         Route::get('adjustments/create', [AdjustmentController::class, 'create'])->name('adjustments.create');
         Route::post('adjustments', [AdjustmentController::class, 'store'])->name('adjustments.store');
+        Route::middleware('can:transfers.request')->group(function () {
+            Route::get('transfers/create', [TransferController::class, 'create'])->name('transfers.create');
+            Route::post('transfers', [TransferController::class, 'store'])->name('transfers.store');
+        });
         Route::middleware('can:inventory.history')->group(function () {
+            Route::get('transfers/{transfer}', [TransferController::class, 'show'])->whereNumber('transfer')->name('transfers.show');
             Route::get('receiving/{receipt}', [ReceivingController::class, 'show'])->whereNumber('receipt')->name('receiving.show');
             Route::get('adjustments/{adjustment}', [AdjustmentController::class, 'show'])->whereNumber('adjustment')->name('adjustments.show');
         });
+        // Cancelling is allowed to the requester, so the service checks it rather than a permission here.
+        Route::post('transfers/{transfer}/cancel', [TransferController::class, 'cancel'])->whereNumber('transfer')->name('transfers.cancel');
+        Route::middleware('can:transfers.approve')->group(function () {
+            Route::post('transfers/{transfer}/approve', [TransferController::class, 'approve'])->whereNumber('transfer')->name('transfers.approve');
+            Route::post('transfers/{transfer}/reject', [TransferController::class, 'reject'])->whereNumber('transfer')->name('transfers.reject');
+            Route::post('transfers/{transfer}/resolve', [TransferController::class, 'resolve'])->whereNumber('transfer')->name('transfers.resolve');
+        });
+        Route::post('transfers/{transfer}/release', [TransferController::class, 'release'])->middleware('can:transfers.release')->whereNumber('transfer')->name('transfers.release');
+        Route::post('transfers/{transfer}/receive', [TransferController::class, 'receive'])->middleware('can:transfers.receive')->whereNumber('transfer')->name('transfers.receive');
         Route::middleware('can:inventory.adjust-approve')->group(function () {
             Route::post('adjustments/{adjustment}/approve', [AdjustmentController::class, 'approve'])->whereNumber('adjustment')->name('adjustments.approve');
             Route::post('adjustments/{adjustment}/reject', [AdjustmentController::class, 'reject'])->whereNumber('adjustment')->name('adjustments.reject');

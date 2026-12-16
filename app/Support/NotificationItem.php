@@ -17,9 +17,20 @@ final class NotificationItem
             'kind' => $data['kind'] ?? null,
             'title' => $data['title'] ?? '',
             'body' => $data['body'] ?? '',
-            'url' => isset($data['repair_job_id']) ? route('repairs.show', $data['repair_job_id'], false) : null,
+            'url' => self::url($data),
             'read' => $notification->read_at !== null,
             'at' => $notification->created_at?->toIso8601String(),
         ];
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private static function url(array $data): ?string
+    {
+        return match (true) {
+            isset($data['repair_job_id']) => route('repairs.show', $data['repair_job_id'], false),
+            isset($data['transfer_id']) => route('inventory.transfers.show', $data['transfer_id'], false),
+            isset($data['adjustment_id']) => route('inventory.adjustments.show', $data['adjustment_id'], false),
+            default => null,
+        };
     }
 }
