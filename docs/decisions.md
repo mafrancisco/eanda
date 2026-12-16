@@ -16,6 +16,10 @@
 | D10 | Enums stored as VARCHAR                                    | MySQL ENUM                     | Adding values needs no migration.                                                  |
 | D11 | Database queue/session/cache first                         | Redis                          | No extra infrastructure.                                                           |
 | D12 | TypeScript in Vue                                          | Plain JS                       | Safer refactors across Inertia props.                                              |
+| D13 | Whole-unit stock quantities, average cost to 4 decimals    | Fractional quantities          | Matches `repair_parts`. A 2-decimal average drifts on small purchases. Line totals round to 2 decimals. |
+| D14 | Stock rows are created with ON DUPLICATE KEY UPDATE        | INSERT IGNORE                  | INSERT IGNORE deadlocked under parallel first receipts (found by the concurrency test). |
+| D15 | Supplier payments store a method code until Phase 4b       | `payment_methods` table now    | That table belongs to POS (4b). The code maps onto it later. |
+| D16 | Negative stock needs three things at once                  | A setting alone                | Caller asks, user holds `inventory.allow-negative`, and the branch setting `allow_negative_stock` is on (default off). |
 
 ## Open questions (answer or accept my default)
 

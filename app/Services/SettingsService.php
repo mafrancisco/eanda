@@ -19,7 +19,7 @@ class SettingsService
     public const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
     /** Branch-level keys that override organization settings. */
-    public const BRANCH_KEYS = ['receipt_footer'];
+    public const BRANCH_KEYS = ['receipt_footer', 'allow_negative_stock'];
 
     /** @return array<string, array<string, mixed>> */
     public static function defaults(): array

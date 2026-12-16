@@ -11,7 +11,7 @@ Multi-branch cellphone repair shop management system. Workspace: `/Users/mafranc
 - **Phase 1 (planning):** done, approved by the owner.
 - **Phase 2 (foundation):** done.
 - **Phase 3 (core business operations):** done, report in `docs/reports/phase-3.md` (3.16). The three open items were resolved in session 4: `repairs.update` built, Q13 answered no, `repair_statuses` dropped. **Next: nightly backups, then Phase 4a or 4b.**
-- 346 tests pass (about 50 s). See `git log` for the latest commit.
+- 363 tests pass (about 50 s). See `git log` for the latest commit.
 - The dev database `eranon` holds only seeded demo data. Rebuild it any time with `php artisan migrate:fresh --seed` (about 5 s).
 - **Session 4:** deployed to production (https://eanda.shop, demo data), login page branding, Phase 3 report, `repairs.update` built, `repair_statuses` dropped.
 
@@ -20,6 +20,8 @@ Multi-branch cellphone repair shop management system. Workspace: `/Users/mafranc
 | 1       | Phase 1 planning                                                    | 8 deliverables in `docs/` and `.kiro/specs/` |
 | 2       | Phase 2 foundation                                                  | Committed, 98 tests                          |
 | 3       | Phase 3 tasks 3.1 to 3.15, GitHub push, production server inspected | Committed and pushed, 334 tests              |
+
+- **Phase 4a (inventory) in progress, started session 4.** Done: 4a.1 (all inventory migrations, permissions) and 4a.2 (`InventoryService`, `inventory:reconcile`, concurrency tests). **Next: 4a.3** stock overview, movement history, valuation screens. Models for adjustments, transfers, counts, suppliers and purchasing are created when their features are built. Not deployed to production yet (no UI to use).
 
 ## Waiting on the owner
 
@@ -55,6 +57,15 @@ Questions Q1 to Q12 were not answered one by one, so the defaults in `docs/decis
 **Q13 (answered in session 4: no):** warranty lookup only finds warranties in branches the user can access.
 
 - **nginx header buffer:** the job page sends about 4.3 KB of response headers (Vite preload `Link`). Production needs `fastcgi_buffer_size 32k` or the page returns 502. Keep it if the nginx config is ever rebuilt.
+
+## Inventory rules (Phase 4a)
+
+- Only `InventoryService::move()` writes `inventory_stocks` and `inventory_movements`. Callers pass the saved document as the reference. Outgoing stock leaves at the current average cost. Incoming stock needs a unit cost.
+- Moving several products in one operation: call `move()` in ascending product id order, so parallel requests lock rows in the same order.
+- Never create stock rows with INSERT IGNORE. It deadlocked under parallel first receipts. The service uses upsert (ON DUPLICATE KEY UPDATE). The concurrency tests in `tests/Concurrency/InventoryConcurrencyTest.php` guard this.
+- Negative stock needs the caller's request, the `inventory.allow-negative` permission and the branch setting `allow_negative_stock` (default off). The branch form has no toggle for it yet.
+- `php artisan inventory:reconcile` replays the ledger and must report no problems.
+- MySQL rejects a CHECK constraint on a column whose foreign key has ON UPDATE CASCADE. Use restrict for those columns.
 
 ## Rules to never break
 
