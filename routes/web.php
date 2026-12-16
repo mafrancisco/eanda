@@ -25,6 +25,7 @@ use App\Http\Controllers\Inventory\StockController;
 use App\Http\Controllers\Inventory\TransferController;
 use App\Http\Controllers\Inventory\ValuationController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Purchasing\SupplierController;
 use App\Http\Controllers\RepairController;
 use App\Http\Controllers\RepairPrintController;
 use App\Http\Controllers\RepairWorkController;
@@ -68,6 +69,22 @@ Route::middleware('auth')->group(function () {
     Route::middleware('can:warranties.manage')->group(function () {
         Route::post('warranties/{warranty}/void', [WarrantyController::class, 'invalidate'])->name('warranties.invalidate');
         Route::post('warranties/{warranty}/extend', [WarrantyController::class, 'extend'])->name('warranties.extend');
+    });
+
+    Route::prefix('suppliers')->name('suppliers.')->group(function () {
+        Route::middleware('can:suppliers.manage')->group(function () {
+            Route::get('create', [SupplierController::class, 'create'])->name('create');
+            Route::post('/', [SupplierController::class, 'store'])->name('store');
+            Route::get('{supplier}/edit', [SupplierController::class, 'edit'])->whereNumber('supplier')->name('edit');
+            Route::put('{supplier}', [SupplierController::class, 'update'])->whereNumber('supplier')->name('update');
+            Route::patch('{supplier}/status', [SupplierController::class, 'status'])->whereNumber('supplier')->name('status');
+            Route::post('{supplier}/products', [SupplierController::class, 'saveProduct'])->whereNumber('supplier')->name('products.save');
+            Route::delete('{supplier}/products/{product}', [SupplierController::class, 'removeProduct'])->whereNumber('supplier')->whereNumber('product')->name('products.remove');
+        });
+        Route::middleware('can:suppliers.view')->group(function () {
+            Route::get('/', [SupplierController::class, 'index'])->name('index');
+            Route::get('{supplier}', [SupplierController::class, 'show'])->whereNumber('supplier')->name('show');
+        });
     });
 
     Route::prefix('inventory')->name('inventory.')->group(function () {

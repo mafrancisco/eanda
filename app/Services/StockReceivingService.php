@@ -8,6 +8,7 @@ use App\Models\Branch;
 use App\Models\Product;
 use App\Models\PurchaseReceipt;
 use App\Models\PurchaseReceiptItem;
+use App\Models\SupplierProduct;
 use App\Models\User;
 use App\Support\MovingAverage;
 use Illuminate\Support\Facades\DB;
@@ -62,6 +63,14 @@ class StockReceivingService
                     'quantity' => $line['quantity'],
                     'unit_cost' => $cost,
                 ]);
+
+                // The supplier's catalog remembers the latest price paid for each product.
+                if ($receipt->supplier_id !== null) {
+                    SupplierProduct::query()->updateOrCreate(
+                        ['supplier_id' => $receipt->supplier_id, 'product_id' => $product->id],
+                        ['last_cost' => MovingAverage::round(MovingAverage::num($cost), 2)],
+                    );
+                }
 
                 $this->inventory->move($actor, $branch, $product, MovementType::PurchaseReceipt, (int) $line['quantity'], $receipt, $cost, "Receipt {$receipt->receipt_number}");
 

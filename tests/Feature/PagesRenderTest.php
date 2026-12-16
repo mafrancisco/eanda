@@ -26,6 +26,8 @@ it('renders every administration screen with an existing Vue page', function (st
     ['inventory.receiving.create', [], 'inventory/receiving/Create'],
     ['inventory.adjustments.index', [], 'inventory/adjustments/Index'],
     ['inventory.adjustments.create', [], 'inventory/adjustments/Create'],
+    ['suppliers.index', [], 'purchasing/suppliers/Index'],
+    ['suppliers.create', [], 'purchasing/suppliers/Form'],
     ['inventory.counts.index', [], 'inventory/counts/Index'],
     ['inventory.counts.create', [], 'inventory/counts/Create'],
     ['inventory.transfers.index', [], 'inventory/transfers/Index'],

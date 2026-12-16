@@ -35,6 +35,7 @@ class ProductRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'category_id' => ['required', 'integer', $scoped('product_categories')],
             'brand' => ['nullable', 'string', 'max:100'],
+            'supplier_id' => ['nullable', 'integer', Rule::exists('suppliers', 'id')->where('organization_id', $organizationId)->whereNull('deleted_at')],
             'description' => ['nullable', 'string', 'max:2000'],
             'cost_price' => ['nullable', 'decimal:0,2', 'min:0', 'max:999999999.99'],
             'selling_price' => ['required', 'decimal:0,2', 'min:0', 'max:999999999.99'],

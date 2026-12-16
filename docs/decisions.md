@@ -29,6 +29,8 @@
 | D23 | Posting a count sets stock to exactly the counted quantity   | Applying the difference from the start-of-count snapshot | The result is easy to verify. The difference is worked out inside the stock lock. Lines whose stock moved since counting began are flagged so a reviewer can send the count back.                                  |
 | D24 | People counting do not see the expected quantities           | Showing them                                             | A blind count is more honest. Only users with `inventory.count-post` see expected figures before posting.                                                                                                          |
 | D25 | One open count per branch, split big ones by category        | Several at once, no size limit                           | Two counts of the same shelves would fight. A count holds up to 1000 products.                                                                                                                                     |
+| D26 | Only the owner manages suppliers and their catalog           | Managers and stock staff too                             | Matches the approved permission matrix (`suppliers.manage`). Managers and inventory staff can view suppliers and use them on documents.                                                                            |
+| D27 | Receiving from a supplier updates their catalog's last cost  | Typing costs by hand                                     | Every receipt with a supplier upserts the catalog line, so the last price paid is always real. Their own SKU and lead time are never touched by a receipt.                                                         |
 
 ## Open questions (answer or accept my default)
 

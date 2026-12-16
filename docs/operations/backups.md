@@ -2,15 +2,15 @@
 
 ## What runs
 
-| What                  | Detail                                                                                                    |
-| --------------------- | --------------------------------------------------------------------------------------------------------- |
-| Script                | `scripts/server/eanda-backup.sh`, installed on the server as `/usr/local/sbin/eanda-backup`               |
-| Schedule              | `/etc/cron.d/eanda-backup`, every day at 19:00 UTC (03:00 in Manila, when the shop is closed)             |
-| Saved                 | The MySQL database (with routines and triggers) and `storage/app` (logos, photos)                         |
-| Where                 | `/home/ubuntu/backups` on the server. Folder mode 700, files mode 600                                     |
-| Kept                  | Every nightly backup for 14 days, Sunday backups for 8 weeks, hand-made `eanda-pre-*` dumps for 30 days   |
-| Result of the last run | `/home/ubuntu/backups/last-backup.status`. It starts with `OK`, `WARN-DISK-nn%` or `FAILED`              |
-| Log                   | `/home/ubuntu/backups/backup.log`, rotated weekly                                                         |
+| What                   | Detail                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| Script                 | `scripts/server/eanda-backup.sh`, installed on the server as `/usr/local/sbin/eanda-backup`             |
+| Schedule               | `/etc/cron.d/eanda-backup`, every day at 19:00 UTC (03:00 in Manila, when the shop is closed)           |
+| Saved                  | The MySQL database (with routines and triggers) and `storage/app` (logos, photos)                       |
+| Where                  | `/home/ubuntu/backups` on the server. Folder mode 700, files mode 600                                   |
+| Kept                   | Every nightly backup for 14 days, Sunday backups for 8 weeks, hand-made `eanda-pre-*` dumps for 30 days |
+| Result of the last run | `/home/ubuntu/backups/last-backup.status`. It starts with `OK`, `WARN-DISK-nn%` or `FAILED`             |
+| Log                    | `/home/ubuntu/backups/backup.log`, rotated weekly                                                       |
 
 A dump is only accepted if it is a valid archive and ends with mysqldump's "Dump completed" line.
 A failed run writes `FAILED` to the status file and leaves no half-written file behind.
@@ -68,10 +68,10 @@ Only after deciding the live data is wrong. This replaces everything in the data
 2. Take a fresh dump of the current state, in case the restore is the wrong move.
 3. Pick the backup: `ls -lt ~/backups/eanda-db-*.sql.gz`
 4. Restore it:
-   ```
-   zcat ~/backups/eanda-db-<stamp>.sql.gz | sudo mysql eanda
-   ```
-   The dump drops and recreates each table, so nothing needs clearing first.
+    ```
+    zcat ~/backups/eanda-db-<stamp>.sql.gz | sudo mysql eanda
+    ```
+    The dump drops and recreates each table, so nothing needs clearing first.
 5. Restore the uploaded files if they were lost:
    `tar -xzf ~/backups/eanda-files-<stamp>.tar.gz -C /var/www/eanda/storage/app`
    then `sudo chown -R ubuntu:www-data /var/www/eanda/storage/app`

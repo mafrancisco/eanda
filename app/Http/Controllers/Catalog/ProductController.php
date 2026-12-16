@@ -7,6 +7,7 @@ use App\Http\Requests\Catalog\ProductRequest;
 use App\Models\DeviceModel;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\Supplier;
 use App\Services\ProductService;
 use App\Support\ImageUpload;
 use Illuminate\Http\RedirectResponse;
@@ -90,7 +91,7 @@ class ProductController extends Controller
 
         return Inertia::render('catalog/products/Form', [
             'product' => [
-                ...$product->only(['id', 'sku', 'barcode', 'name', 'category_id', 'brand', 'description', 'selling_price', 'reorder_level', 'unit', 'is_serialized', 'is_service_part', 'is_active']),
+                ...$product->only(['id', 'sku', 'barcode', 'name', 'category_id', 'brand', 'supplier_id', 'description', 'selling_price', 'reorder_level', 'unit', 'is_serialized', 'is_service_part', 'is_active']),
                 'cost_price' => $showCost ? $product->cost_price : null,
                 'image_url' => $product->image_path ? Storage::disk('public')->url($product->image_path) : null,
                 'compatible_model_ids' => $product->compatibleModels()->pluck('device_models.id')->all(),
@@ -134,6 +135,11 @@ class ProductController extends Controller
     {
         $data = $request->safe()->except(['compatible_model_ids', 'image', 'remove_image']);
 
+        // People who cannot see suppliers never send one, so keep what is stored.
+        if (! $request->user()->can('suppliers.view')) {
+            unset($data['supplier_id']);
+        }
+
         // Cost price changes need their own permission. Others keep the stored value.
         if (! $request->user()->can('products.set-cost')) {
             unset($data['cost_price']);
@@ -166,6 +172,10 @@ class ProductController extends Controller
                 ->map(fn (DeviceModel $m) => ['id' => $m->id, 'label' => "{$m->brand->name} {$m->name}"])
                 ->sortBy('label')->values()->all(),
             'canSetCost' => auth()->user()->can('products.set-cost'),
+            // Only people who may see suppliers can choose one.
+            'suppliers' => auth()->user()->can('suppliers.view')
+                ? Supplier::query()->orderBy('name')->get(['id', 'name', 'is_active'])->map(fn (Supplier $s) => ['value' => $s->id, 'label' => $s->name.($s->is_active ? '' : ' (inactive)')])->all()
+                : [],
         ];
     }
 }

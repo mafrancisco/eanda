@@ -18,6 +18,7 @@ type Product = {
     name: string;
     category_id: number;
     brand: string | null;
+    supplier_id: number | null;
     description: string | null;
     cost_price: string | null;
     selling_price: string;
@@ -34,6 +35,7 @@ const props = defineProps<{
     product: Product | null;
     suggestedSku: string | null;
     categories: { value: number; label: string }[];
+    suppliers: { value: number; label: string }[];
     models: { id: number; label: string }[];
     canSetCost: boolean;
 }>();
@@ -50,6 +52,7 @@ const form = useForm({
     name: props.product?.name ?? '',
     category_id: props.product?.category_id ?? (null as number | null),
     brand: props.product?.brand ?? '',
+    supplier_id: props.product?.supplier_id ?? (null as number | null),
     description: props.product?.description ?? '',
     cost_price: props.product?.cost_price ?? '0.00',
     selling_price: props.product?.selling_price ?? '0.00',
@@ -152,6 +155,19 @@ function submit(): void {
                 </FormField>
                 <FormField label="Brand" for="brand" :error="form.errors.brand">
                     <Input id="brand" v-model="form.brand" />
+                </FormField>
+                <FormField
+                    v-if="suppliers.length"
+                    label="Usual supplier"
+                    for="supplier_id"
+                    :error="form.errors.supplier_id"
+                >
+                    <NativeSelect
+                        id="supplier_id"
+                        v-model="form.supplier_id"
+                        placeholder="None"
+                        :options="suppliers"
+                    />
                 </FormField>
                 <FormField
                     label="Description"

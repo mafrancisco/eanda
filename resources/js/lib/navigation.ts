@@ -4,6 +4,7 @@ import {
     PackagePlus,
     Truck,
     ListChecks,
+    Handshake,
     ClipboardCheck,
     Banknote,
     Warehouse,
@@ -26,6 +27,7 @@ import { index as branchesIndex } from '@/routes/admin/branches';
 import { index as productsIndex } from '@/routes/catalog/products';
 import { index as servicesIndex } from '@/routes/catalog/services';
 import { index as customersIndex } from '@/routes/customers';
+import { index as suppliersIndex } from '@/routes/suppliers';
 import { index as adjustmentsIndex } from '@/routes/inventory/adjustments';
 import { index as countsIndex } from '@/routes/inventory/counts';
 import { index as movementsIndex } from '@/routes/inventory/movements';
@@ -137,6 +139,18 @@ export const navigation: NavGroup[] = [
                 href: valuationIndex(),
                 icon: Banknote,
                 permission: 'products.view-cost',
+            },
+        ],
+    },
+    {
+        title: 'Purchasing',
+        items: [
+            {
+                title: 'Suppliers',
+                href: suppliersIndex(),
+                activePrefix: '/suppliers',
+                icon: Handshake,
+                permission: 'suppliers.view',
             },
         ],
     },
