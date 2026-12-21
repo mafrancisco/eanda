@@ -7,6 +7,7 @@ use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)->use(RefreshDatabase::class)->in('Feature');
@@ -42,4 +43,40 @@ function scenario(): object
         'technicianA' => $make($a, RoleName::Technician),
         'inventoryA' => $make($a, RoleName::InventoryStaff),
     ];
+}
+
+/** Starts `$processes` copies of the same PHP snippet. */
+function startParallel(int $processes, string $code): array
+{
+    $running = [];
+    for ($i = 0; $i < $processes; $i++) {
+        $p = new Process([PHP_BINARY, 'artisan', 'tinker', '--execute='.$code], base_path(), [
+            'APP_ENV' => 'testing',
+            'DB_DATABASE' => config('database.connections.mysql.database'),
+            'CACHE_STORE' => 'array',
+        ]);
+        $p->start();
+        $running[] = $p;
+    }
+
+    return $running;
+}
+
+/** Waits for the processes and returns every output line that starts with "R:". */
+function collectParallel(array $running): array
+{
+    $lines = [];
+    foreach ($running as $p) {
+        $p->wait();
+        expect($p->getExitCode())->toBe(0, $p->getErrorOutput().$p->getOutput());
+        $lines = array_merge($lines, array_values(array_filter(array_map('trim', explode("\n", $p->getOutput())), fn ($l) => str_starts_with($l, 'R:'))));
+    }
+
+    return $lines;
+}
+
+/** Starts `$processes` copies of the same PHP snippet and returns each one's output lines. */
+function runParallel(int $processes, string $code): array
+{
+    return collectParallel(startParallel($processes, $code));
 }
