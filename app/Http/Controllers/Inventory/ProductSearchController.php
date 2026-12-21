@@ -36,6 +36,7 @@ class ProductSearchController extends Controller
             'on_hand' => $branch && $detail ? $inventory->onHand($branch, $p) : null,
             'avg_cost' => $branch && $cost ? $inventory->averageCost($branch, $p) : null,
             'cost_price' => $cost ? $p->cost_price : null,
+            'selling_price' => $p->selling_price,
         ])->values()]);
     }
 }

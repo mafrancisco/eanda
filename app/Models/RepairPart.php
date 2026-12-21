@@ -16,7 +16,7 @@ class RepairPart extends Model
 
     protected function casts(): array
     {
-        return ['unit_cost' => 'decimal:2', 'unit_price' => 'decimal:2'];
+        return ['unit_cost' => 'decimal:2', 'unit_price' => 'decimal:2', 'quantity' => 'integer'];
     }
 
     /** @return BelongsTo<RepairJob, $this> */
@@ -29,5 +29,11 @@ class RepairPart extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function recorder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recorded_by');
     }
 }

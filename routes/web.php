@@ -58,6 +58,8 @@ Route::middleware('auth')->group(function () {
     Route::post('repairs/{repair}/diagnoses', [RepairWorkController::class, 'diagnose'])->name('repairs.diagnoses.store');
     Route::post('repairs/{repair}/charges', [RepairWorkController::class, 'addCharge'])->name('repairs.charges.store');
     Route::delete('repairs/{repair}/charges/{charge}', [RepairWorkController::class, 'removeCharge'])->whereNumber('charge')->name('repairs.charges.destroy');
+    Route::post('repairs/{repair}/parts', [RepairWorkController::class, 'addPart'])->name('repairs.parts.store');
+    Route::post('repairs/{repair}/parts/{part}/return', [RepairWorkController::class, 'returnPart'])->whereNumber('part')->name('repairs.parts.return');
     Route::post('repairs/{repair}/approval', [RepairWorkController::class, 'approveEstimate'])->name('repairs.approval.store');
     Route::patch('repairs/{repair}/status', [RepairController::class, 'changeStatus'])->name('repairs.status');
     Route::get('repairs/{repair}/photos/{photo}', [RepairController::class, 'photo'])->whereNumber('photo')->name('repairs.photos.show');

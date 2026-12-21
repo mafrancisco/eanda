@@ -18,6 +18,7 @@ use App\Models\DeviceBrand;
 use App\Models\RepairDiagnosis;
 use App\Models\RepairJob;
 use App\Models\RepairLabor;
+use App\Models\RepairPart;
 use App\Models\RepairPhoto;
 use App\Models\RepairStatusHistory;
 use App\Models\Service;
@@ -187,13 +188,13 @@ class RepairController extends Controller
 
         $repair->load([
             'customer', 'device', 'technician:id,name', 'receiver:id,name', 'branch:id,code,name',
-            'photos', 'statusHistories.changedBy:id,name', 'diagnoses', 'labor', 'warranties', 'originalJob:id,tracking_number',
+            'photos', 'statusHistories.changedBy:id,name', 'diagnoses', 'labor', 'parts.product:id,sku,name', 'parts.recorder:id,name', 'warranties', 'originalJob:id,tracking_number',
         ]);
         $user = $request->user();
 
         return Inertia::render('repairs/Show', [
             'job' => [
-                ...$repair->only(['id', 'tracking_number', 'priority', 'reported_problem', 'device_condition', 'physical_damage', 'accessories_received', 'initial_diagnosis', 'estimated_cost', 'down_payment', 'balance', 'warranty_days']),
+                ...$repair->only(['id', 'branch_id', 'tracking_number', 'priority', 'reported_problem', 'device_condition', 'physical_damage', 'accessories_received', 'initial_diagnosis', 'estimated_cost', 'down_payment', 'balance', 'warranty_days']),
                 'status' => RepairRow::status($repair->status_code),
                 'received_at' => $repair->received_at->toIso8601String(),
                 'estimated_completion_at' => $repair->estimated_completion_at?->toIso8601String(),
@@ -234,10 +235,22 @@ class RepairController extends Controller
                 'amount' => $c->amount,
                 'at' => $c->created_at->toIso8601String(),
             ])->values(),
+            'parts' => $repair->parts->sortBy('id')->map(fn (RepairPart $p) => [
+                'id' => $p->id,
+                'sku' => $p->product->sku,
+                'name' => $p->product->name,
+                'quantity' => $p->quantity,
+                'unit_price' => $p->unit_price,
+                'status' => $p->status,
+                'reversal_reason' => $p->reversal_reason,
+                'by' => $p->recorder->name,
+                'at' => $p->created_at->toIso8601String(),
+            ])->values(),
             'totals' => [
                 'estimate' => $repair->estimated_cost,
                 'approved_estimate' => $repair->approved_estimate,
                 'charges' => $this->totals->charges($repair),
+                'parts' => $this->totals->parts($repair),
                 'down_payment' => $repair->down_payment,
                 'balance' => $repair->balance,
             ],
@@ -266,6 +279,7 @@ class RepairController extends Controller
                 'diagnose' => $user->can('diagnose', $repair),
                 'recordCharges' => $user->can('recordCharges', $repair),
                 'customCharges' => $user->can('repairs.custom-charges'),
+                'allowNegative' => $user->can('inventory.allow-negative'),
                 'overridePrice' => $user->can('prices.override'),
                 'approveEstimate' => $user->can('approveEstimate', $repair),
                 'overrideBalance' => $user->can('repairs.override-balance'),

@@ -25,6 +25,7 @@ const props = defineProps<{
         estimate: string;
         approved_estimate: string | null;
         charges: string;
+        parts: string;
         down_payment: string;
         balance: string;
     };
@@ -131,6 +132,10 @@ function remove(charge: Charge): void {
                 <div class="flex justify-between">
                     <dt class="text-muted-foreground">Charges recorded</dt>
                     <dd>{{ formatMoney(totals.charges) }}</dd>
+                </div>
+                <div class="flex justify-between">
+                    <dt class="text-muted-foreground">Parts used</dt>
+                    <dd>{{ formatMoney(totals.parts) }}</dd>
                 </div>
                 <div class="flex justify-between">
                     <dt class="text-muted-foreground">Down payment</dt>

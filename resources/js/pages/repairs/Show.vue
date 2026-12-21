@@ -5,6 +5,7 @@ import FormField from '@/components/app/FormField.vue';
 import NativeSelect from '@/components/app/NativeSelect.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import ChargesPanel from '@/components/repairs/ChargesPanel.vue';
+import PartsPanel from '@/components/repairs/PartsPanel.vue';
 import DiagnosisPanel from '@/components/repairs/DiagnosisPanel.vue';
 import PasscodeReveal from '@/components/repairs/PasscodeReveal.vue';
 import RepairStatusBadge from '@/components/app/RepairStatusBadge.vue';
@@ -30,6 +31,7 @@ type Status = { code: string; label: string; color: string };
 const props = defineProps<{
     job: {
         id: number;
+        branch_id: number;
         tracking_number: string;
         status: Status;
         priority: string;
@@ -80,6 +82,7 @@ const props = defineProps<{
         diagnose: boolean;
         recordCharges: boolean;
         customCharges: boolean;
+        allowNegative: boolean;
         overridePrice: boolean;
         approveEstimate: boolean;
     };
@@ -100,10 +103,21 @@ const props = defineProps<{
         description: string;
         amount: string;
     }[];
+    parts: {
+        id: number;
+        sku: string;
+        name: string;
+        quantity: number;
+        unit_price: string;
+        status: 'consumed' | 'reversed';
+        reversal_reason: string | null;
+        by: string;
+    }[];
     totals: {
         estimate: string;
         approved_estimate: string | null;
         charges: string;
+        parts: string;
         down_payment: string;
         balance: string;
     };
@@ -706,6 +720,16 @@ function changeStatus(): void {
             :diagnoses="diagnoses"
             :estimate="totals.estimate"
             :can-diagnose="can.diagnose"
+        />
+
+        <PartsPanel
+            :job-id="job.id"
+            :branch-id="job.branch_id"
+            :parts="parts"
+            :can-record="can.recordCharges"
+            :can-override-price="can.overridePrice"
+            :can-allow-negative="can.allowNegative"
+            :is-claim="claim_of !== null"
         />
 
         <ChargesPanel

@@ -67,7 +67,7 @@ Legend: `[ ]` open, `[x]` done. Requirement IDs refer to `requirements.md`. Each
 - [x] 4a.7 Physical count workflow
 - [x] 4a.8 Suppliers and supplier catalog
 - [x] 4a.9 Purchase orders, receiving into branch stock, supplier payments
-- [ ] 4a.10 Connect repair parts to inventory (deduct and reverse)
+- [x] 4a.10 Connect repair parts to inventory (deduct and reverse)
 - [ ] 4a.11 Low-stock notifications and scheduler
 - [ ] 4a.12 Tests: ledger equals stock, concurrency, negative blocking, transfer flow, receiving, isolation
 - [ ] 4a.13 Phase 4a report

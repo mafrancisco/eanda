@@ -90,6 +90,7 @@ function phase3Records(int $organizationId, int $branchId): array
         'repair' => $job->id,
         'warranty' => $warranty->id,
         'charge' => 1,
+        'part' => 1,
         'photo' => 1,
         'document' => 'service-order',
     ];
