@@ -75,7 +75,7 @@ Legend: `[ ]` open, `[x]` done. Requirement IDs refer to `requirements.md`. Each
 ## Phase 4b: POS, payments, cash (R7, R8)
 
 - [x] 4b.1 Migrations: transactions, items, payment methods, payments, refunds, voids, discount rules, tax rates, cash drawers, cash movements, expense categories, expenses
-- [ ] 4b.2 `TransactionService`, `Money`, tax and discount calculators
+- [x] 4b.2 `TransactionService`, `Money`, tax and discount calculators
 - [ ] 4b.3 POS screen: search, barcode, cart, customer, discounts, authorization dialog
 - [ ] 4b.4 Payments: partial and multi-method, change, references
 - [ ] 4b.5 Repair billing through the linked transaction (down payment, balance, release rule)

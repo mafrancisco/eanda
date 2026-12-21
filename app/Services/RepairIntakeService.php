@@ -34,6 +34,7 @@ class RepairIntakeService
         private readonly DocumentNumberService $numbers,
         private readonly CustomerService $customers,
         private readonly SettingsService $settings,
+        private readonly SnapshotBuilder $snapshots,
         private readonly RepairNotifier $notifier,
     ) {}
 
@@ -73,9 +74,9 @@ class RepairIntakeService
                     'balance' => $estimate,
                     'warranty_days' => (int) ($data['warranty_days'] ?? $this->settings->get($branch->organization_id, 'operations.default_warranty_days', 30)),
                     'priority' => $data['priority'] ?? 'normal',
-                    'customer_snapshot' => $customer->only(['id', 'customer_code', 'full_name', 'phone', 'email', 'address']),
-                    'branch_snapshot' => $branch->only(['id', 'code', 'name', 'address', 'phone']),
-                    'business_snapshot' => $this->businessSnapshot($branch),
+                    'customer_snapshot' => $this->snapshots->customer($customer),
+                    'branch_snapshot' => $this->snapshots->branch($branch),
+                    'business_snapshot' => $this->snapshots->business($branch),
                 ]);
                 $job->forceFill(['organization_id' => $branch->organization_id])->save();
 
@@ -113,31 +114,6 @@ class RepairIntakeService
 
             throw $e;
         }
-    }
-
-    /**
-     * Business details and receipt texts as they are today. Printouts use this copy, so later
-     * changes to the business profile or receipt settings do not alter documents already issued.
-     *
-     * @return array<string, mixed>
-     */
-    private function businessSnapshot(Branch $branch): array
-    {
-        $organization = $branch->organization;
-        $receipt = $this->settings->group($organization, 'receipt');
-
-        return [
-            ...$organization->only(['name', 'legal_name', 'address', 'phone', 'email', 'currency', 'timezone', 'logo_path']),
-            'registration' => (array) $organization->registration_info,
-            'receipt' => [
-                'header' => $receipt['header'] ?? null,
-                'footer' => $this->settings->receiptFooter($branch),
-                'terms' => $receipt['terms'] ?? null,
-                'show_logo' => (bool) ($receipt['show_logo'] ?? true),
-                'show_registration' => (bool) ($receipt['show_registration'] ?? true),
-                'paper_size' => $receipt['paper_size'] ?? '80mm',
-            ],
-        ];
     }
 
     /** @param  array<string, mixed>  $data */

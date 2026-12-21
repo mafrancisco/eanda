@@ -42,6 +42,8 @@ class SettingsService
                 'prices_tax_inclusive' => true,
                 'cashier_max_discount_percent' => '10.00',
                 'allow_walk_in_partial_payment' => false,
+                // A drawer count this far off (either way) needs a note before it can be closed.
+                'drawer_variance_tolerance' => '20.00',
             ],
             'purchasing' => [
                 // Orders above this total need someone with purchase-orders.approve. Zero means every order does.

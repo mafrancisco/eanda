@@ -51,6 +51,7 @@ class SettingsRequest extends FormRequest
                 'prices_tax_inclusive' => ['required', 'boolean'],
                 'cashier_max_discount_percent' => ['required', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
                 'allow_walk_in_partial_payment' => ['required', 'boolean'],
+                'drawer_variance_tolerance' => ['required', 'numeric', 'min:0', 'max:999999.99', 'decimal:0,2'],
             ],
             'purchasing' => [
                 'approval_threshold' => ['required', 'numeric', 'min:0', 'max:999999999.99', 'decimal:0,2'],

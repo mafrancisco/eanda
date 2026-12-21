@@ -465,6 +465,21 @@ function submit(): void {
                             Allow partial payment for walk-in sales without a
                             customer record
                         </label>
+                        <FormField
+                            label="Cash drawer tolerance"
+                            for="drawer_variance_tolerance"
+                            :error="form.errors.drawer_variance_tolerance"
+                            hint="A drawer count off by more than this needs a note before it can be closed."
+                            required
+                        >
+                            <Input
+                                id="drawer_variance_tolerance"
+                                v-model="form.drawer_variance_tolerance"
+                                type="number"
+                                min="0"
+                                step="0.01"
+                            />
+                        </FormField>
                     </CardContent>
 
                     <CardContent

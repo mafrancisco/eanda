@@ -120,6 +120,8 @@ return new class extends Migration
             $table->decimal('tax_rate', 5, 2)->default(0);
             $table->decimal('tax_amount', 14, 2)->default(0);
             $table->decimal('line_total', 14, 2);
+            // The first stock movement this line caused. A package may cause several, all pointing back at the line.
+            $table->foreignId('inventory_movement_id')->nullable()->constrained('inventory_movements')->cascadeOnUpdate()->restrictOnDelete();
             $table->timestamps();
 
             $table->index('transaction_id');

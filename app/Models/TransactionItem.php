@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $tax_rate
  * @property string $tax_amount
  * @property string $line_total
+ * @property int|null $inventory_movement_id
  */
 class TransactionItem extends Model
 {
