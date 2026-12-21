@@ -23,7 +23,7 @@ class StockController extends Controller
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'category' => ['nullable', 'integer'],
-            'status' => ['nullable', 'in:low,out,in'],
+            'status' => ['nullable', 'in:low,out,in,reorder'],
         ]);
         $user = $request->user();
         $detail = $user->can('inventory.history');

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\NotificationType;
+use App\Models\Branch;
 use App\Models\InventoryAdjustment;
 use App\Models\InventoryTransfer;
 use App\Models\PurchaseOrder;
@@ -114,6 +115,22 @@ class StockNotifier
         });
     }
 
+    /**
+     * Tells the branch's buyers that products reached their reorder level. Sent by the scheduler, so no one is the actor.
+     *
+     * @param  list<string>  $listed  the first few products, as "name (on hand)"
+     */
+    public function lowStock(Branch $branch, int $count, array $listed): void
+    {
+        $this->safely(function () use ($branch, $count, $listed) {
+            $more = $count - count($listed);
+            $this->send($this->staffWith('purchase-orders.create', $branch->id), null, NotificationType::LowStock, $branch->id,
+                trans_choice(':count product needs reordering at :branch|:count products need reordering at :branch', $count, ['count' => $count, 'branch' => $branch->name]),
+                implode(', ', $listed).($more > 0 ? __(' and :n more', ['n' => $more]) : ''),
+                lowStock: true);
+        });
+    }
+
     /** @return Collection<int, User> Active staff holding the permission who work in the branch. */
     private function staffWith(string $permission, int $branchId): Collection
     {
@@ -122,14 +139,14 @@ class StockNotifier
     }
 
     /** @param  Collection<int, User>  $recipients */
-    private function send(Collection $recipients, User $actor, NotificationType $type, int $branchId, string $title, string $body, ?int $transferId = null, ?int $adjustmentId = null, ?int $countId = null, ?int $purchaseOrderId = null): void
+    private function send(Collection $recipients, ?User $actor, NotificationType $type, int $branchId, string $title, string $body, ?int $transferId = null, ?int $adjustmentId = null, ?int $countId = null, ?int $purchaseOrderId = null, bool $lowStock = false): void
     {
         foreach ($recipients as $recipient) {
-            if ($recipient->id === $actor->id || ! $this->preferences->enabled($recipient, $type, $branchId)) {
+            if ($recipient->id === $actor?->id || ! $this->preferences->enabled($recipient, $type, $branchId)) {
                 continue;
             }
 
-            $recipient->notify(new StockNotification($type, $branchId, $title, $body, $transferId, $adjustmentId, $countId, $purchaseOrderId));
+            $recipient->notify(new StockNotification($type, $branchId, $title, $body, $transferId, $adjustmentId, $countId, $purchaseOrderId, $lowStock));
         }
     }
 

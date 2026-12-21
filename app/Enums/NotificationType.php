@@ -14,6 +14,7 @@ enum NotificationType: string
     case AdjustmentPending = 'adjustment.pending';
     case CountSubmitted = 'count.submitted';
     case PurchaseOrderPending = 'purchase_order.pending';
+    case LowStock = 'stock.low';
 
     public function label(): string
     {
@@ -28,6 +29,7 @@ enum NotificationType: string
             self::AdjustmentPending => 'A stock adjustment needs my approval',
             self::CountSubmitted => 'A stock count is ready for my review',
             self::PurchaseOrderPending => 'A purchase order needs my approval',
+            self::LowStock => 'Products have fallen to their reorder level',
         };
     }
 }

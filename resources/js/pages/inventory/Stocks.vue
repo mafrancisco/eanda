@@ -186,6 +186,7 @@ const stateClass: Record<State, string> = {
                     { value: 'in', label: 'In stock' },
                     { value: 'low', label: 'Low stock' },
                     { value: 'out', label: 'Out of stock' },
+                    { value: 'reorder', label: 'Needs reordering' },
                 ]"
             />
         </div>

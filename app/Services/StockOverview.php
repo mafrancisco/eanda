@@ -58,6 +58,8 @@ class StockOverview
             ->when($filters['category'] ?? null, fn (Builder $q, $c) => $q->where('products.category_id', $c))
             ->when(($filters['status'] ?? null) === 'out', fn (Builder $q) => $q->whereRaw("{$onHand} <= 0"))
             ->when(($filters['status'] ?? null) === 'low', fn (Builder $q) => $q->whereRaw("{$onHand} > 0 AND {$onHand} <= products.reorder_level"))
+            // Exactly what the low-stock alert watches: a reorder level is set and the stock has reached it.
+            ->when(($filters['status'] ?? null) === 'reorder', fn (Builder $q) => $q->whereRaw("products.reorder_level > 0 AND {$onHand} <= products.reorder_level"))
             ->when(($filters['status'] ?? null) === 'in', fn (Builder $q) => $q->whereRaw("{$onHand} > products.reorder_level"));
     }
 
