@@ -11,6 +11,7 @@ use App\Models\RepairPart;
 use App\Models\User;
 use App\Services\InventoryService;
 use App\Services\RepairTotals;
+use App\Support\MovingAverage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -42,7 +43,7 @@ class RecordRepairPart
                     /** @var numeric-string $catalog */
                     $catalog = (string) $product->selling_price;
                     /** @var numeric-string $price */
-                    $price = bcadd((string) ($data['unit_price'] ?? $catalog), '0', 2);
+                    $price = bcadd(MovingAverage::num((string) ($data['unit_price'] ?? $catalog)), '0', 2);
                     if (bccomp($price, $catalog, 2) !== 0 && ! $actor->can('prices.override')) {
                         throw ValidationException::withMessages(['unit_price' => __('You cannot change the catalog price.')]);
                     }
@@ -70,7 +71,7 @@ class RecordRepairPart
                 // The cost is whatever the stock was worth when it left the shelf.
                 $part->forceFill([
                     'inventory_movement_id' => $movement->id,
-                    'unit_cost' => bcadd((string) $movement->unit_cost, '0', 2),
+                    'unit_cost' => bcadd(MovingAverage::num((string) $movement->unit_cost), '0', 2),
                 ])->save();
 
                 $this->totals->refresh($locked);

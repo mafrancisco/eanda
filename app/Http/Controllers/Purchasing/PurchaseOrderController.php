@@ -12,6 +12,7 @@ use App\Models\SupplierPayment;
 use App\Services\BranchContext;
 use App\Services\PurchaseOrderService;
 use App\Services\StockReceivingService;
+use App\Support\MovingAverage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -147,7 +148,7 @@ class PurchaseOrderController extends Controller
         $user = $request->user();
         $mine = $user->canAccessBranch($order->branch_id);
         $status = $order->status;
-        $balance = bcsub((string) $order->grand_total, (string) $order->amount_paid, 2);
+        $balance = bcsub(MovingAverage::num((string) $order->grand_total), MovingAverage::num((string) $order->amount_paid), 2);
 
         return Inertia::render('purchasing/orders/Show', [
             'order' => [
@@ -279,12 +280,18 @@ class PurchaseOrderController extends Controller
             'paid_at' => ['nullable', 'date', 'before_or_equal:now'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
-        $this->orders->recordPayment($request->user(), $order, $data);
+        $this->orders->recordPayment($request->user(), $order, [
+            'amount' => (string) $data['amount'],
+            'method' => (string) $data['method'],
+            'reference_no' => $data['reference_no'] ?? null,
+            'paid_at' => $data['paid_at'] ?? null,
+            'notes' => $data['notes'] ?? null,
+        ]);
 
         return $this->done(__('Payment recorded.'));
     }
 
-    /** @return list<array{value: int, label: string}> */
+    /** @return array<int, array{value: int, label: string}> */
     private function supplierOptions(?int $keep = null): array
     {
         return Supplier::query()->where(fn (Builder $q) => $q->where('is_active', true)->when($keep, fn (Builder $q, int $id) => $q->orWhere('id', $id)))

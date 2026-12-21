@@ -40,7 +40,7 @@ class LowStockService
                 continue;
             }
 
-            $this->notifier->lowStock($branch, $rows->count(), $rows->take(self::LISTED)->map(fn (object $r) => "{$r->name} ({$r->on_hand})")->all());
+            $this->notifier->lowStock($branch, $rows->count(), array_values($rows->take(self::LISTED)->map(fn (object $r) => "{$r->name} ({$r->on_hand})")->all()));
             $notified += $rows->count();
         }
 

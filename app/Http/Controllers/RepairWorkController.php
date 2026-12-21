@@ -53,7 +53,9 @@ class RepairWorkController extends Controller
 
     public function addPart(RepairPartRequest $request, RepairJob $repair, RecordRepairPart $action): RedirectResponse
     {
-        $action->handle($request->user(), $repair, $request->validated());
+        /** @var array{product_id: int, quantity: int, unit_price?: string|null, allow_negative?: bool|null} $data */
+        $data = $request->validated();
+        $action->handle($request->user(), $repair, $data);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Part recorded and taken from stock.')]);
 

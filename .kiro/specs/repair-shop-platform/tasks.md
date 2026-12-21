@@ -70,7 +70,7 @@ Legend: `[ ]` open, `[x]` done. Requirement IDs refer to `requirements.md`. Each
 - [x] 4a.10 Connect repair parts to inventory (deduct and reverse)
 - [x] 4a.11 Low-stock notifications and scheduler
 - [x] 4a.12 Tests: ledger equals stock, concurrency, negative blocking, transfer flow, receiving, isolation
-- [ ] 4a.13 Phase 4a report
+- [x] 4a.13 Phase 4a report
 
 ## Phase 4b: POS, payments, cash (R7, R8)
 
