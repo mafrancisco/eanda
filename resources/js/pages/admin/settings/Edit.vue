@@ -13,7 +13,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { edit, update } from '@/routes/admin/settings';
 import type { OperatingHours } from '@/types';
 
-type Group = 'business' | 'receipt' | 'sales' | 'operations';
+type Group = 'business' | 'receipt' | 'sales' | 'purchasing' | 'operations';
 
 const props = defineProps<{
     group: Group;
@@ -44,6 +44,11 @@ const tabs: { key: Group; label: string; description: string }[] = [
         key: 'sales',
         label: 'Tax & discounts',
         description: 'Default tax and the discount limit for cashiers.',
+    },
+    {
+        key: 'purchasing',
+        label: 'Purchasing',
+        description: 'When purchase orders need a manager to approve them.',
     },
     {
         key: 'operations',
@@ -460,6 +465,27 @@ function submit(): void {
                             Allow partial payment for walk-in sales without a
                             customer record
                         </label>
+                    </CardContent>
+
+                    <CardContent
+                        v-else-if="group === 'purchasing'"
+                        class="grid max-w-md gap-4"
+                    >
+                        <FormField
+                            label="Approval needed above"
+                            for="approval_threshold"
+                            :error="form.errors.approval_threshold"
+                            hint="Purchase orders with a total above this need a manager or the owner to approve them before they are ordered. Use 0 to approve every order."
+                            required
+                        >
+                            <Input
+                                id="approval_threshold"
+                                v-model="form.approval_threshold"
+                                type="number"
+                                min="0"
+                                step="0.01"
+                            />
+                        </FormField>
                     </CardContent>
 
                     <CardContent v-else class="grid gap-4">

@@ -55,6 +55,7 @@ it('renders every administration screen with an existing Vue page', function (st
     ['admin.settings.edit', ['receipt'], 'admin/settings/Edit'],
     ['admin.settings.edit', ['sales'], 'admin/settings/Edit'],
     ['admin.settings.edit', ['operations'], 'admin/settings/Edit'],
+    ['admin.settings.edit', ['purchasing'], 'admin/settings/Edit'],
     ['profile.edit', [], 'settings/Profile'],
     ['appearance.edit', [], 'settings/Appearance'],
 ]);

@@ -44,6 +44,12 @@ class PurchaseReceipt extends Model
         return $this->belongsTo(Supplier::class)->withTrashed();
     }
 
+    /** @return BelongsTo<PurchaseOrder, $this> */
+    public function purchaseOrder(): BelongsTo
+    {
+        return $this->belongsTo(PurchaseOrder::class)->withTrashed();
+    }
+
     /** @return BelongsTo<User, $this> */
     public function receiver(): BelongsTo
     {

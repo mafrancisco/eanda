@@ -27,6 +27,7 @@ import { index as branchesIndex } from '@/routes/admin/branches';
 import { index as productsIndex } from '@/routes/catalog/products';
 import { index as servicesIndex } from '@/routes/catalog/services';
 import { index as customersIndex } from '@/routes/customers';
+import { index as purchaseOrdersIndex } from '@/routes/purchasing/orders';
 import { index as suppliersIndex } from '@/routes/suppliers';
 import { index as adjustmentsIndex } from '@/routes/inventory/adjustments';
 import { index as countsIndex } from '@/routes/inventory/counts';
@@ -150,6 +151,13 @@ export const navigation: NavGroup[] = [
                 href: suppliersIndex(),
                 activePrefix: '/suppliers',
                 icon: Handshake,
+                permission: 'suppliers.view',
+            },
+            {
+                title: 'Purchase orders',
+                href: purchaseOrdersIndex(),
+                activePrefix: '/purchasing/orders',
+                icon: ClipboardList,
                 permission: 'suppliers.view',
             },
         ],

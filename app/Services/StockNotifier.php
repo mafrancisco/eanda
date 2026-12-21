@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\NotificationType;
 use App\Models\InventoryAdjustment;
 use App\Models\InventoryTransfer;
+use App\Models\PurchaseOrder;
 use App\Models\StockCount;
 use App\Models\User;
 use App\Notifications\StockNotification;
@@ -103,6 +104,16 @@ class StockNotifier
         });
     }
 
+    public function purchaseOrderPending(PurchaseOrder $order, User $actor): void
+    {
+        $this->safely(function () use ($order, $actor) {
+            $this->send($this->staffWith('purchase-orders.approve', $order->branch_id), $actor, NotificationType::PurchaseOrderPending, $order->branch_id,
+                __('Purchase order :number needs approval', ['number' => $order->po_number]),
+                __(':supplier, total :total, from :name', ['supplier' => $order->supplier_snapshot['name'] ?? '', 'total' => $order->grand_total, 'name' => $actor->name]),
+                purchaseOrderId: $order->id);
+        });
+    }
+
     /** @return Collection<int, User> Active staff holding the permission who work in the branch. */
     private function staffWith(string $permission, int $branchId): Collection
     {
@@ -111,14 +122,14 @@ class StockNotifier
     }
 
     /** @param  Collection<int, User>  $recipients */
-    private function send(Collection $recipients, User $actor, NotificationType $type, int $branchId, string $title, string $body, ?int $transferId = null, ?int $adjustmentId = null, ?int $countId = null): void
+    private function send(Collection $recipients, User $actor, NotificationType $type, int $branchId, string $title, string $body, ?int $transferId = null, ?int $adjustmentId = null, ?int $countId = null, ?int $purchaseOrderId = null): void
     {
         foreach ($recipients as $recipient) {
             if ($recipient->id === $actor->id || ! $this->preferences->enabled($recipient, $type, $branchId)) {
                 continue;
             }
 
-            $recipient->notify(new StockNotification($type, $branchId, $title, $body, $transferId, $adjustmentId, $countId));
+            $recipient->notify(new StockNotification($type, $branchId, $title, $body, $transferId, $adjustmentId, $countId, $purchaseOrderId));
         }
     }
 

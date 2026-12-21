@@ -13,6 +13,7 @@ enum NotificationType: string
     case TransferReceived = 'transfer.received';
     case AdjustmentPending = 'adjustment.pending';
     case CountSubmitted = 'count.submitted';
+    case PurchaseOrderPending = 'purchase_order.pending';
 
     public function label(): string
     {
@@ -26,6 +27,7 @@ enum NotificationType: string
             self::TransferReceived => 'A transfer I requested or sent has been received',
             self::AdjustmentPending => 'A stock adjustment needs my approval',
             self::CountSubmitted => 'A stock count is ready for my review',
+            self::PurchaseOrderPending => 'A purchase order needs my approval',
         };
     }
 }

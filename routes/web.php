@@ -25,6 +25,7 @@ use App\Http\Controllers\Inventory\StockController;
 use App\Http\Controllers\Inventory\TransferController;
 use App\Http\Controllers\Inventory\ValuationController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Purchasing\PurchaseOrderController;
 use App\Http\Controllers\Purchasing\SupplierController;
 use App\Http\Controllers\RepairController;
 use App\Http\Controllers\RepairPrintController;
@@ -85,6 +86,29 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [SupplierController::class, 'index'])->name('index');
             Route::get('{supplier}', [SupplierController::class, 'show'])->whereNumber('supplier')->name('show');
         });
+    });
+
+    Route::prefix('purchasing/orders')->name('purchasing.orders.')->whereNumber('order')->group(function () {
+        Route::middleware('can:purchase-orders.create')->group(function () {
+            Route::get('create', [PurchaseOrderController::class, 'create'])->name('create');
+            Route::post('/', [PurchaseOrderController::class, 'store'])->name('store');
+            Route::get('{order}/edit', [PurchaseOrderController::class, 'edit'])->name('edit');
+            Route::put('{order}', [PurchaseOrderController::class, 'update'])->name('update');
+            Route::post('{order}/submit', [PurchaseOrderController::class, 'submit'])->name('submit');
+        });
+        Route::middleware('can:suppliers.view')->group(function () {
+            Route::get('/', [PurchaseOrderController::class, 'index'])->name('index');
+            Route::get('{order}', [PurchaseOrderController::class, 'show'])->name('show');
+        });
+        Route::middleware('can:purchase-orders.approve')->group(function () {
+            Route::post('{order}/approve', [PurchaseOrderController::class, 'approve'])->name('approve');
+            Route::post('{order}/reject', [PurchaseOrderController::class, 'reject'])->name('reject');
+            Route::post('{order}/close', [PurchaseOrderController::class, 'close'])->name('close');
+        });
+        // Drafts are cancelled by their authors and placed orders by approvers. The service decides which.
+        Route::post('{order}/cancel', [PurchaseOrderController::class, 'cancel'])->name('cancel');
+        Route::post('{order}/receive', [PurchaseOrderController::class, 'receive'])->name('receive');
+        Route::post('{order}/payments', [PurchaseOrderController::class, 'pay'])->name('pay');
     });
 
     Route::prefix('inventory')->name('inventory.')->group(function () {
@@ -201,10 +225,10 @@ Route::middleware('auth')->group(function () {
         Route::get('login-history', [LoginHistoryController::class, 'index'])->name('login-history.index');
 
         Route::get('settings/{group}', [SettingsController::class, 'edit'])
-            ->whereIn('group', ['business', 'receipt', 'sales', 'operations'])->name('settings.edit');
+            ->whereIn('group', ['business', 'receipt', 'sales', 'purchasing', 'operations'])->name('settings.edit');
         // POST so the logo can be sent as multipart form data.
         Route::post('settings/{group}', [SettingsController::class, 'update'])
-            ->whereIn('group', ['business', 'receipt', 'sales', 'operations'])->name('settings.update');
+            ->whereIn('group', ['business', 'receipt', 'sales', 'purchasing', 'operations'])->name('settings.update');
     });
 });
 

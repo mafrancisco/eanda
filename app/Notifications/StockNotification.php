@@ -16,6 +16,7 @@ class StockNotification extends Notification
         public readonly ?int $transferId = null,
         public readonly ?int $adjustmentId = null,
         public readonly ?int $countId = null,
+        public readonly ?int $purchaseOrderId = null,
     ) {}
 
     /** @return list<string> */
@@ -35,6 +36,7 @@ class StockNotification extends Notification
             'transfer_id' => $this->transferId,
             'adjustment_id' => $this->adjustmentId,
             'count_id' => $this->countId,
+            'purchase_order_id' => $this->purchaseOrderId,
         ], fn ($v) => $v !== null);
     }
 }

@@ -43,6 +43,10 @@ class SettingsService
                 'cashier_max_discount_percent' => '10.00',
                 'allow_walk_in_partial_payment' => false,
             ],
+            'purchasing' => [
+                // Orders above this total need someone with purchase-orders.approve. Zero means every order does.
+                'approval_threshold' => '0.00',
+            ],
             'operations' => [
                 'operating_hours' => $hours,
                 'default_warranty_days' => 30,
