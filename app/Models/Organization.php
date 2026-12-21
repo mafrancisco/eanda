@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -28,6 +29,27 @@ class Organization extends Model
         'name', 'legal_name', 'address', 'phone', 'email', 'website',
         'registration_info', 'currency', 'timezone', 'is_active',
     ];
+
+    protected static function booted(): void
+    {
+        // A new organization starts with the standard payment methods and expense categories.
+        static::created(function (self $organization): void {
+            $now = now();
+            DB::table('payment_methods')->insert(array_map(
+                fn (array $m) => [...$m, 'organization_id' => $organization->id, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now],
+                [
+                    ['code' => 'cash', 'name' => 'Cash', 'type' => 'cash', 'requires_reference' => false, 'sort_order' => 1],
+                    ['code' => 'gcash', 'name' => 'GCash', 'type' => 'ewallet', 'requires_reference' => true, 'sort_order' => 2],
+                    ['code' => 'maya', 'name' => 'Maya', 'type' => 'ewallet', 'requires_reference' => true, 'sort_order' => 3],
+                    ['code' => 'bank_transfer', 'name' => 'Bank transfer', 'type' => 'bank', 'requires_reference' => true, 'sort_order' => 4],
+                ],
+            ));
+            DB::table('expense_categories')->insert(array_map(
+                fn (string $name) => ['organization_id' => $organization->id, 'name' => $name, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now],
+                ['Rent', 'Utilities', 'Supplies', 'Salaries', 'Transport', 'Repairs and maintenance', 'Other'],
+            ));
+        });
+    }
 
     protected function casts(): array
     {
