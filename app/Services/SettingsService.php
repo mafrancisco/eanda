@@ -58,7 +58,7 @@ class SettingsService
             'operations' => [
                 'operating_hours' => $hours,
                 'default_warranty_days' => 30,
-                // Front-desk staff hear about a warranty this many days before it ends. Zero turns the reminder off.
+                // Everyone in the branch hears about a warranty this many days before it ends. Zero turns the reminder off.
                 'warranty_reminder_days' => 7,
                 'warranty_coverage' => 'Repair workmanship and replaced parts for the repair listed on this job.',
                 'warranty_conditions' => 'Void if the device shows physical or liquid damage, or was opened or repaired by anyone else after release.',

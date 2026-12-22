@@ -28,7 +28,7 @@ Multi-branch cellphone repair shop management system. Workspace: `/Users/mafranc
 
 ## Waiting on the owner
 
-Nothing is blocking. Phase 5 is built and tested, not deployed. Questions are in `docs/reports/phase-5.md` (low stock includes out of stock, warranty reminder recipients and notice, loading demo trading on production, package advisories), plus the open ones in the 4a and 4b reports. Next: deploy Phase 5 when asked, then Phase 6.
+Nothing is blocking. Phase 5 is built and tested, not deployed. Owner answered the Phase 5 questions (see the report): low stock includes out of stock, warranty reminders go to the whole branch, production gets a clean state (demo data removed except the product inventory and `superadmin`), packages updated. Open questions remain in the 4a and 4b reports. Next: deploy Phase 5 when asked, then Phase 6.
 
 ## Git and GitHub
 
@@ -147,7 +147,7 @@ php artisan audit:verify
 
 ## Open items and blockers
 
-- **Composer crashes** (exit 139, a segfault inside curl_multi) on PHP 8.5.0 with Composer 2.9.2. Workaround that works: `php -d memory_limit=-1 -d disable_functions=curl_multi_init,curl_multi_exec /usr/local/bin/composer <command>`. `composer audit` lists 36 advisories in 9 packages, not addressed yet.
+- **Composer crashes** (exit 139, a segfault inside curl_multi) on PHP 8.5.0 with Composer 2.9.2. Workaround that works: `php -d memory_limit=-1 -d disable_functions=curl_multi_init,curl_multi_exec /usr/local/bin/composer <command>`. `composer audit` was clean after the Phase 5 patch updates (Symfony 8.2.2, Guzzle 8.8.1, league/commonmark 2.11.1).
 - **Not checked in a browser:** none of the Phase 3 screens has been clicked through in a browser yet. Printouts haven't been printed on a thermal printer.
 - **Test data:** don't assert on random factory or hash values. 3.12 found flaky tests caused by that. Use fixed values.
 - **Testing uploads:** `UploadedFile::fake()` reports a type based on the file name, so it can't test content checks. Use a real temp file with `new UploadedFile($path, $name, null, null, true)` (see `Phase3ReviewTest`).

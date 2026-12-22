@@ -24,7 +24,7 @@ beforeEach(function () {
     $this->today = CarbonImmutable::now('Asia/Manila');
 });
 
-it('reminds the branch front desk once, a week before a warranty ends', function () {
+it('reminds everyone in the branch once, a week before a warranty ends', function () {
     $soon = ($this->warranty)($this->today->addDays(5)->toDateString());
     ($this->warranty)($this->today->addDays(20)->toDateString());
     ($this->warranty)($this->today->subDay()->toDateString());
@@ -34,8 +34,9 @@ it('reminds the branch front desk once, a week before a warranty ends', function
 
     $notes = DatabaseNotification::query()->where('data->kind', NotificationType::WarrantyExpiring->value)->get();
     $people = $notes->pluck('notifiable_id')->sort()->values()->all();
-    // Everyone who receives devices in branch A: cashier, manager, owner and super admin. Not branch B, not the technician.
-    expect($people)->toBe(collect([$this->s->cashierA, $this->s->managerA, $this->s->owner, $this->s->superAdmin])->pluck('id')->sort()->values()->all())
+    // Everyone who works in branch A, including the all-branch owner and super admin. Nobody from branch B only.
+    $branchA = [$this->s->cashierA, $this->s->managerA, $this->s->technicianA, $this->s->inventoryA, $this->s->owner, $this->s->superAdmin];
+    expect($people)->toBe(collect($branchA)->pluck('id')->sort()->values()->all())
         ->and($notes->first()->data['repair_job_id'])->toBe($soon->repair_job_id)
         ->and($soon->fresh()->reminder_sent_at)->not->toBeNull();
 

@@ -21,7 +21,7 @@ The roadmap asks for this Phase 5 result: "Dashboard numbers match report totals
 | Role dashboards   | Managers get their branch dashboard plus a queue of things waiting for them: adjustments, transfers and purchase orders to approve, drawers to reconcile or still open, repairs ready for pickup or overdue. Cashiers see their drawer and today's sales, technicians their jobs, inventory staff their stock alerts and incoming transfers.                                                                    |
 | Reports (25)      | Financial (10): daily, weekly, monthly and annual sales, sales by branch and by cashier, profit summary, payment methods, outstanding balances, expenses. Repairs (7): received, completed, pending, cancelled, technician performance, completion time, warranty claims. Inventory (8): current stock, valuation, low stock, out of stock, stock movements, transfers, purchase history, fast and slow movers. |
 | Print, Excel, PDF | Every report prints from the browser and exports to Excel (OpenSpout, streamed row by row) and PDF (dompdf, A4 landscape). Excel up to 5,000 rows and PDF up to 500 rows are built on the spot. Larger files are built on the queue and announced by a notification with a download link. Files are deleted after 7 days (`reports:prune-exports`, daily at 02:30).                                             |
-| Notifications     | New type "A repair warranty is about to expire". `warranty:remind` runs hourly and tells front-desk staff (anyone with `repairs.create` in the branch) once per warranty, 7 days before it ends (a setting; 0 turns it off). Extending a warranty earns a new reminder. All 13 types can be muted per branch in the preferences.                                                                                |
+| Notifications     | New type "A repair warranty is about to expire". `warranty:remind` runs hourly and tells everyone in the branch once per warranty, 7 days before it ends (a setting; 0 turns it off). Extending a warranty earns a new reminder. All 13 types can be muted per branch in the preferences.                                                                                |
 | Demo data         | The demo shop now has three months of trading, all through the real services: opening stock, weekly purchase orders with approval, receiving (some short and closed), supplier payments, transfers between branches, daily drawers with the odd variance, counter sales, part payments settled later, voids, refunds and expenses.                                                                              |
 
 ## Decisions made while building (change any you disagree with)
@@ -29,12 +29,12 @@ The roadmap asks for this Phase 5 result: "Dashboard numbers match report totals
 1. **Sales means completed transactions, dated when they completed.** A repair bill counts on the day the device is released. Net collections are payments less refunds, each on its own date. Revenue is not cash, and the profit summary shows both.
 2. **Services have no cost.** Profit counts their revenue but does not pretend they cost nothing. The profit summary says how many lines had no cost and what they sold for.
 3. **Inventory value is units on hand times average cost.** It is hidden from anyone without `products.view-cost`, together with the valuation report.
-4. **Low stock includes products that have run out**, as the low-stock alert already did. The dashboard card and the report use the same rule. Out of stock also has its own report.
+4. **Low stock includes products that have run out** (owner's answer), as the low-stock alert already did. The dashboard card and the report use the same rule. Out of stock also has its own report.
 5. **The dashboard follows the branch switcher.** An owner working in Manila Main sees Manila Main. Choose "All branches" in the switcher, or clear the branch filter, for the whole business.
 6. **Technicians see only their own jobs** in the repair reports, unless they have `repairs.view-all`.
 7. **"Staff" filters by cashier for sales and by technician for repairs.**
 8. **Reports are code, not database rows.** Adding a report means adding a class to `ReportRegistry`. There is no report builder.
-9. **Warranty reminders go to the front desk, not the customer.** The customer hook (`CustomerNotifier`) gets a `warranty_expiring` event, which does nothing until an SMS or email gateway is chosen.
+9. **Warranty reminders go to everyone in the branch, not the customer** (owner's answer). The customer hook (`CustomerNotifier`) gets a `warranty_expiring` event, which does nothing until an SMS or email gateway is chosen.
 10. **New permissions** (`dashboard.central`, `dashboard.branch`, `reports.financial`, `reports.repairs`, `reports.inventory`, `reports.export`, `reports.profit`) reach existing roles through a migration, as in Phase 4. Branch Manager gets the branch dashboard and every report. Technician gets repair reports. Inventory Staff get inventory reports and export. Cashier gets none.
 
 ## Found and fixed during testing
@@ -73,15 +73,15 @@ The roadmap asks for this Phase 5 result: "Dashboard numbers match report totals
 - **A report range is at most 1,100 days** (about three years).
 - **Active customers** are customers with a transaction in the last 90 days (a setting), counted to the end of the chosen range.
 - **No saved or scheduled reports**, and reports are not emailed.
-- **`composer audit` lists 36 advisories in 9 packages** (Symfony components, Guzzle, league/commonmark). None is in code written for this project. Updating them is a separate, tested step.
+- The 36 package advisories were fixed before the deploy by patch updates (Symfony 8.2.2, Guzzle 8.8.1, league/commonmark 2.11.1). `composer audit` is clean.
 - **Composer still crashes on this Mac** unless run as `php -d memory_limit=-1 -d disable_functions=curl_multi_init,curl_multi_exec /usr/local/bin/composer`. That is how the two packages were installed.
 
-## Questions for the owner
+## Owner's answers
 
-1. Is it right that low stock includes products that have run out?
-2. Should warranty reminders go to the whole front desk of the branch (cashiers, managers, owners), and is 7 days before the end the right notice?
-3. Should the production demo shop get the three months of demo trading? Production never runs the demo seeders, so it would be a one-time, deliberate load.
-4. Shall I update the packages with security advisories before or after this deploy?
+1. Low stock includes products that have run out: yes.
+2. Warranty reminders go to the whole branch. Inventory staff do not have `repairs.view`, so for them the reminder's link to the job page is refused.
+3. Production gets no demo trading. Instead, all demo data is removed from production except the product inventory and the super administrator account.
+4. Package advisories: update them now (done).
 
 ## Next
 

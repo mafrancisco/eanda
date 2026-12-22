@@ -71,12 +71,12 @@ class RepairNotifier
         });
     }
 
-    /** Front-desk staff of the branch hear that a warranty ends soon, so they can call the customer. */
+    /** Everyone working in the branch hears that a warranty ends soon, so whoever is free can call the customer. */
     public function warrantyExpiring(RepairWarranty $warranty): void
     {
         $this->safely(function () use ($warranty) {
             $job = $warranty->repairJob;
-            $recipients = User::query()->where('organization_id', $job->organization_id)->where('is_active', true)->permission('repairs.create')->get()
+            $recipients = User::query()->where('organization_id', $job->organization_id)->where('is_active', true)->get()
                 ->filter(fn (User $u) => $u->canAccessBranch($job->branch_id));
 
             $title = __('Warranty for :number ends :date', ['number' => $job->tracking_number, 'date' => $warranty->end_date->format('M j')]);

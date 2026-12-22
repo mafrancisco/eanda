@@ -14,7 +14,7 @@ class RemindExpiringWarranties extends Command
 {
     protected $signature = 'warranty:remind';
 
-    protected $description = 'Tell front-desk staff about repair warranties that end soon';
+    protected $description = 'Tell everyone in the branch about repair warranties that end soon';
 
     public function handle(RepairNotifier $notifier, SettingsService $settings): int
     {

@@ -632,7 +632,7 @@ function submit(): void {
                             label="Warranty reminder (days before it ends)"
                             for="warranty_reminder_days"
                             :error="form.errors.warranty_reminder_days"
-                            hint="Front-desk staff get one reminder per warranty. Use 0 to turn it off."
+                            hint="Everyone in the branch gets one reminder per warranty. Use 0 to turn it off."
                             required
                         >
                             <Input
