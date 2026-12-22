@@ -10,13 +10,14 @@ use App\Actions\Repairs\CreateWarrantyClaim;
 use App\Enums\RepairStatus;
 use App\Models\Branch;
 use App\Models\Customer;
+use App\Models\PaymentMethod;
 use App\Models\RepairJob;
 use App\Models\RepairWarranty;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\CustomerService;
+use App\Services\RepairBilling;
 use App\Services\RepairIntakeService;
-use App\Services\RepairTotals;
 use App\Services\WarrantyService;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -338,13 +339,12 @@ class DemoRepairSeeder extends Seeder
                 $move($staff['tech'], RepairStatus::ReadyForPickup);
                 break;
             case 'pay':
-                // Payments arrive in Phase 4b. Until then the demo records the bill as paid in full.
-                /** @var numeric-string $paid */
-                $paid = (string) $job->down_payment;
-                /** @var numeric-string $owing */
-                $owing = (string) $job->balance;
-                $job->down_payment = bcadd($paid, $owing, 2);
-                app(RepairTotals::class)->refresh($job);
+                // The customer settles the bill before pickup, by e-wallet or bank transfer so no cash drawer is needed.
+                $owing = (string) $job->fresh()->balance;
+                if (bccomp($owing, '0', 2) > 0) {
+                    $method = PaymentMethod::query()->where('code', $index % 2 === 0 ? 'gcash' : 'bank_transfer')->firstOrFail();
+                    app(RepairBilling::class)->takePayment($staff['cashier'], $job, $method, $owing, null, 'DEMO-'.$job->tracking_number);
+                }
                 break;
             case 'release':
                 $short = in_array('short_warranty', $flags, true);

@@ -138,7 +138,7 @@ function remove(charge: Charge): void {
                     <dd>{{ formatMoney(totals.parts) }}</dd>
                 </div>
                 <div class="flex justify-between">
-                    <dt class="text-muted-foreground">Down payment</dt>
+                    <dt class="text-muted-foreground">Paid so far</dt>
                     <dd>− {{ formatMoney(totals.down_payment) }}</dd>
                 </div>
                 <div class="flex justify-between border-t pt-1 font-medium">

@@ -10,6 +10,7 @@ use App\Models\TransactionItem;
 use App\Models\User;
 use App\Services\BranchContext;
 use App\Services\CashDrawerService;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -132,7 +133,7 @@ class TransactionController extends Controller
             'drawerOpen' => $this->drawers->openFor($user, $transaction->branch_id) !== null,
             'can' => [
                 'pos' => $user->can('pos.use'),
-                'pay' => $transaction->status !== Transaction::VOIDED && bccomp((string) $transaction->balance, '0', 2) > 0
+                'pay' => $transaction->status !== Transaction::VOIDED && Money::of((string) $transaction->balance)->isPositive()
                     && $user->can('payments.accept') && $user->canAccessBranch($transaction->branch_id),
             ],
         ]);

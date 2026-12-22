@@ -59,6 +59,12 @@ class RepairIntakeRequest extends FormRequest
             'initial_diagnosis' => ['nullable', 'string', 'max:2000'],
 
             'estimated_cost' => ['nullable', 'decimal:0,2', 'min:0', 'max:999999999.99'],
+
+            // An optional down payment, taken with the device. It needs the right to accept payments.
+            'down_payment' => ['nullable', 'decimal:0,2', 'min:0', 'max:999999999.99'],
+            'payment_method_id' => [Rule::requiredIf((float) $this->input('down_payment') > 0), 'nullable', 'integer', Rule::exists('payment_methods', 'id')->where('organization_id', $organizationId)->where('is_active', true)],
+            'tendered' => ['nullable', 'decimal:0,2', 'min:0', 'max:999999999.99'],
+            'reference_no' => ['nullable', 'string', 'max:80'],
             'estimated_completion_at' => ['nullable', 'date', 'after_or_equal:today'],
             'priority' => ['nullable', 'in:normal,urgent'],
             'technician_id' => [
@@ -86,6 +92,12 @@ class RepairIntakeRequest extends FormRequest
 
             $user = $this->user();
             $branch = Branch::query()->findOrFail($this->integer('branch_id'));
+
+            if ((float) $this->input('down_payment') > 0 && ! $user->can('payments.accept')) {
+                $validator->errors()->add('down_payment', __('You cannot accept payments.'));
+
+                return;
+            }
 
             // The user must be able to work in the chosen branch.
             if (! $user->canAccessBranch($branch)) {

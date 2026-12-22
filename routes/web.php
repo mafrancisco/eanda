@@ -32,6 +32,7 @@ use App\Http\Controllers\Pos\TransactionController;
 use App\Http\Controllers\Purchasing\PurchaseOrderController;
 use App\Http\Controllers\Purchasing\SupplierController;
 use App\Http\Controllers\RepairController;
+use App\Http\Controllers\RepairPaymentController;
 use App\Http\Controllers\RepairPrintController;
 use App\Http\Controllers\RepairWorkController;
 use App\Http\Controllers\WarrantyController;
@@ -64,6 +65,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('repairs/{repair}/charges/{charge}', [RepairWorkController::class, 'removeCharge'])->whereNumber('charge')->name('repairs.charges.destroy');
     Route::post('repairs/{repair}/parts', [RepairWorkController::class, 'addPart'])->name('repairs.parts.store');
     Route::post('repairs/{repair}/parts/{part}/return', [RepairWorkController::class, 'returnPart'])->whereNumber('part')->name('repairs.parts.return');
+    Route::post('repairs/{repair}/payments', [RepairPaymentController::class, 'store'])->name('repairs.payments.store');
     Route::post('repairs/{repair}/approval', [RepairWorkController::class, 'approveEstimate'])->name('repairs.approval.store');
     Route::patch('repairs/{repair}/status', [RepairController::class, 'changeStatus'])->name('repairs.status');
     Route::get('repairs/{repair}/photos/{photo}', [RepairController::class, 'photo'])->whereNumber('photo')->name('repairs.photos.show');

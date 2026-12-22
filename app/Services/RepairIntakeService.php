@@ -9,11 +9,13 @@ use App\Models\Customer;
 use App\Models\Device;
 use App\Models\DeviceBrand;
 use App\Models\DeviceModel;
+use App\Models\PaymentMethod;
 use App\Models\RepairJob;
 use App\Models\RepairPhoto;
 use App\Models\RepairStatusHistory;
 use App\Models\User;
 use App\Support\ImageUpload;
+use App\Support\Money;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -35,6 +37,7 @@ class RepairIntakeService
         private readonly CustomerService $customers,
         private readonly SettingsService $settings,
         private readonly SnapshotBuilder $snapshots,
+        private readonly RepairBilling $billing,
         private readonly RepairNotifier $notifier,
     ) {}
 
@@ -79,6 +82,13 @@ class RepairIntakeService
                     'business_snapshot' => $this->snapshots->business($branch),
                 ]);
                 $job->forceFill(['organization_id' => $branch->organization_id])->save();
+
+                // The job's bill exists from the first minute. A down payment taken now needs an open drawer for cash.
+                $this->billing->sync($job);
+                if (Money::of((string) ($data['down_payment'] ?? '0'))->isPositive()) {
+                    $method = PaymentMethod::query()->whereKey($data['payment_method_id'])->firstOrFail();
+                    $this->billing->takePayment($actor, $job, $method, (string) $data['down_payment'], $data['tendered'] ?? null, $data['reference_no'] ?? null);
+                }
 
                 (new RepairStatusHistory([
                     'branch_id' => $branch->id,

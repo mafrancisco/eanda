@@ -15,6 +15,8 @@ use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Device;
 use App\Models\DeviceBrand;
+use App\Models\Payment;
+use App\Models\PaymentMethod;
 use App\Models\RepairDiagnosis;
 use App\Models\RepairJob;
 use App\Models\RepairLabor;
@@ -25,6 +27,7 @@ use App\Models\Service;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\BranchContext;
+use App\Services\CashDrawerService;
 use App\Services\RepairIntakeService;
 use App\Services\RepairTotals;
 use App\Services\SettingsService;
@@ -153,6 +156,9 @@ class RepairController extends Controller
             'brands' => DeviceBrand::query()->with('models:id,brand_id,name')->orderBy('name')->get()
                 ->map(fn (DeviceBrand $b) => ['name' => $b->name, 'models' => $b->models->pluck('name')->sort()->values()])->values(),
             'canAssign' => $user->can('repairs.assign'),
+            'canTakePayment' => $user->can('payments.accept'),
+            'paymentMethods' => PaymentMethod::query()->where('is_active', true)->orderBy('sort_order')->get()
+                ->map(fn (PaymentMethod $m) => ['id' => $m->id, 'name' => $m->name, 'is_cash' => $m->isCash(), 'requires_reference' => $m->requires_reference])->values(),
             'maxPhotos' => RepairIntakeService::MAX_PHOTOS,
         ]);
     }
@@ -188,7 +194,7 @@ class RepairController extends Controller
 
         $repair->load([
             'customer', 'device', 'technician:id,name', 'receiver:id,name', 'branch:id,code,name',
-            'photos', 'statusHistories.changedBy:id,name', 'diagnoses', 'labor', 'parts.product:id,sku,name', 'parts.recorder:id,name', 'warranties', 'originalJob:id,tracking_number',
+            'photos', 'statusHistories.changedBy:id,name', 'diagnoses', 'labor', 'parts.product:id,sku,name', 'parts.recorder:id,name', 'warranties', 'transaction.payments.method', 'transaction.payments.receiver:id,name', 'originalJob:id,tracking_number',
         ]);
         $user = $request->user();
 
@@ -246,6 +252,29 @@ class RepairController extends Controller
                 'by' => $p->recorder->name,
                 'at' => $p->created_at->toIso8601String(),
             ])->values(),
+            'payments' => $repair->transaction ? $repair->transaction->payments->sortBy('id')->map(fn (Payment $p) => [
+                'id' => $p->id,
+                'payment_number' => $p->payment_number,
+                'method' => $p->method->name,
+                'amount' => $p->amount,
+                'change_given' => $p->change_given,
+                'reference_no' => $p->reference_no,
+                'kind' => $p->kind,
+                'status' => $p->status,
+                'by' => $p->receiver->name,
+                'at' => $p->paid_at->toIso8601String(),
+            ])->values() : [],
+            'transaction' => $repair->transaction ? [
+                'id' => $repair->transaction->id,
+                'number' => $repair->transaction->transaction_number,
+                'status' => $repair->transaction->status,
+                'can_open' => $user->can('transactions.view') && ($user->can('transactions.void') || $repair->transaction->cashier_id === $user->id),
+            ] : null,
+            'paymentMethods' => $user->can('payments.accept')
+                ? PaymentMethod::query()->where('is_active', true)->orderBy('sort_order')->get()
+                    ->map(fn (PaymentMethod $m) => ['id' => $m->id, 'name' => $m->name, 'is_cash' => $m->isCash(), 'requires_reference' => $m->requires_reference])->values()
+                : [],
+            'drawerOpen' => app(CashDrawerService::class)->openFor($user, $repair->branch_id) !== null,
             'totals' => [
                 'estimate' => $repair->estimated_cost,
                 'approved_estimate' => $repair->approved_estimate,
@@ -280,6 +309,7 @@ class RepairController extends Controller
                 'recordCharges' => $user->can('recordCharges', $repair),
                 'customCharges' => $user->can('repairs.custom-charges'),
                 'allowNegative' => $user->can('inventory.allow-negative'),
+                'takePayment' => $user->can('payments.accept') && RepairStatus::from($repair->status_code) !== RepairStatus::Cancelled,
                 'overridePrice' => $user->can('prices.override'),
                 'approveEstimate' => $user->can('approveEstimate', $repair),
                 'overrideBalance' => $user->can('repairs.override-balance'),

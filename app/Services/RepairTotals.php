@@ -6,14 +6,16 @@ use App\Models\RepairJob;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Keeps the cached balance of a repair job in step with its charges.
+ * Sums for the repair screens, and the hook that keeps the job's bill current.
  *
- * Until a charge line exists the customer owes the estimate. Once charges are
- * recorded (labor, additional charges, parts used) they are the bill. The balance
- * is that amount minus the down payment, never below zero. Payments join this in 4b.
+ * Until a charge line exists the customer owes the estimate. Once charges are recorded (labor,
+ * additional charges, parts used) they are the bill. RepairBilling turns that into the job's
+ * transaction, and the balance is what is left after payments, never below zero.
  */
 class RepairTotals
 {
+    public function __construct(private readonly RepairBilling $billing) {}
+
     /** @return numeric-string */
     public function charges(RepairJob $job): string
     {
@@ -37,19 +39,13 @@ class RepairTotals
         return bcadd($total, '0', 2);
     }
 
-    /** Recomputes and stores the balance. Call inside the transaction that changed the charges or estimate. */
+    /**
+     * Rebuilds the job's bill and refreshes what was paid and what is owed. Call inside the transaction
+     * that changed the charges, parts or estimate, with the job locked.
+     */
     public function refresh(RepairJob $job): RepairJob
     {
-        $charges = bcadd($this->charges($job), $this->parts($job), 2);
-        /** @var numeric-string $estimate */
-        $estimate = (string) $job->estimated_cost;
-        /** @var numeric-string $downPayment */
-        $downPayment = (string) $job->down_payment;
-        $billable = bccomp($charges, '0', 2) > 0 ? $charges : $estimate;
-        $balance = bcsub($billable, $downPayment, 2);
-
-        $job->balance = bccomp($balance, '0', 2) < 0 ? '0.00' : $balance;
-        $job->saveQuietly();
+        $this->billing->sync($job);
 
         return $job;
     }

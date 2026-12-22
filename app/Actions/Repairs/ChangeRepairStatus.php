@@ -7,6 +7,7 @@ use App\Models\RepairJob;
 use App\Models\RepairStatusHistory;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\RepairBilling;
 use App\Services\RepairNotifier;
 use App\Services\WarrantyService;
 use App\Support\RepairWorkflow;
@@ -21,7 +22,12 @@ use Illuminate\Validation\ValidationException;
  */
 class ChangeRepairStatus
 {
-    public function __construct(private readonly AuditLogger $audit, private readonly WarrantyService $warranties, private readonly RepairNotifier $notifier) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly WarrantyService $warranties,
+        private readonly RepairNotifier $notifier,
+        private readonly RepairBilling $billing,
+    ) {}
 
     /**
      * @param  RepairStatus  $expectedFrom  status the user saw. A mismatch means someone else changed the job.
@@ -68,6 +74,10 @@ class ChangeRepairStatus
             if ($to === RepairStatus::Cancelled && $locked->parts()->where('status', 'consumed')->exists()) {
                 $this->fail('status', __('Parts were used on this job. Return them to stock or record them as lost before cancelling.'));
             }
+            // A cancelled job has nothing to bill. Money already taken has to be refunded first.
+            if ($to === RepairStatus::Cancelled) {
+                $this->billing->cancel($actor, $locked);
+            }
 
             if ($from === RepairStatus::AwaitingApproval && $to === RepairStatus::InProgress) {
                 $locked->approved_estimate = $locked->estimated_cost;
@@ -98,6 +108,7 @@ class ChangeRepairStatus
             ]))->forceFill(['organization_id' => $locked->organization_id])->save();
 
             if ($to === RepairStatus::Released) {
+                $this->billing->complete($locked);
                 $days = isset($options['warranty_days']) && $actor->can('warranties.manage') ? (int) $options['warranty_days'] : null;
                 $this->warranties->issue($locked, $days);
             }

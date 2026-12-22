@@ -122,6 +122,12 @@ class RepairJob extends Model
         return $this->hasMany(RepairDiagnosis::class);
     }
 
+    /** @return BelongsTo<Transaction, $this> */
+    public function transaction(): BelongsTo
+    {
+        return $this->belongsTo(Transaction::class);
+    }
+
     /** @return HasMany<RepairPart, $this> */
     public function parts(): HasMany
     {

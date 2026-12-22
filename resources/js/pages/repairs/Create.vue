@@ -26,6 +26,13 @@ const props = defineProps<{
     technicians: { value: number; label: string; branch_ids: number[] }[];
     brands: { name: string; models: string[] }[];
     canAssign: boolean;
+    canTakePayment: boolean;
+    paymentMethods: {
+        id: number;
+        name: string;
+        is_cash: boolean;
+        requires_reference: boolean;
+    }[];
     maxPhotos: number;
 }>();
 
@@ -55,6 +62,10 @@ const form = useForm({
     device_passcode: '',
     initial_diagnosis: '',
     estimated_cost: '0.00',
+    down_payment: '',
+    payment_method_id: (props.paymentMethods[0]?.id ?? null) as number | null,
+    tendered: '',
+    reference_no: '',
     estimated_completion_at: '',
     priority: 'normal',
     technician_id: null as number | null,
@@ -577,6 +588,68 @@ const textarea =
                         inputmode="decimal"
                     />
                 </FormField>
+                <FormField
+                    v-if="canTakePayment"
+                    label="Down payment"
+                    for="down_payment"
+                    :error="form.errors.down_payment"
+                    hint="Optional. Money taken now counts toward the bill."
+                >
+                    <Input
+                        id="down_payment"
+                        v-model="form.down_payment"
+                        inputmode="decimal"
+                        placeholder="0.00"
+                    />
+                </FormField>
+                <template
+                    v-if="canTakePayment && Number(form.down_payment) > 0"
+                >
+                    <FormField
+                        label="Paid by"
+                        for="payment_method_id"
+                        :error="form.errors.payment_method_id"
+                    >
+                        <NativeSelect
+                            id="payment_method_id"
+                            v-model="form.payment_method_id"
+                            :options="
+                                paymentMethods.map((m) => ({
+                                    value: m.id,
+                                    label: m.name,
+                                }))
+                            "
+                        />
+                    </FormField>
+                    <FormField
+                        v-if="
+                            paymentMethods.find(
+                                (m) => m.id === form.payment_method_id,
+                            )?.is_cash
+                        "
+                        label="Cash handed over"
+                        for="tendered"
+                        :error="form.errors.tendered"
+                    >
+                        <Input
+                            id="tendered"
+                            v-model="form.tendered"
+                            inputmode="decimal"
+                        />
+                    </FormField>
+                    <FormField
+                        v-else
+                        label="Reference number"
+                        for="reference_no"
+                        :error="form.errors.reference_no"
+                    >
+                        <Input
+                            id="reference_no"
+                            v-model="form.reference_no"
+                            maxlength="80"
+                        />
+                    </FormField>
+                </template>
                 <FormField
                     label="Estimated completion"
                     for="estimated_completion_at"

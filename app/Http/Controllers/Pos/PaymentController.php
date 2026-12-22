@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PaymentMethod;
 use App\Models\Transaction;
 use App\Services\PaymentService;
+use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -28,11 +29,11 @@ class PaymentController extends Controller
             'tendered' => ['nullable', 'decimal:0,2', 'min:0', 'max:999999999.99'],
             'reference_no' => ['nullable', 'string', 'max:80'],
         ]);
-        $method = PaymentMethod::query()->findOrFail($data['payment_method_id']);
+        $method = PaymentMethod::query()->whereKey($data['payment_method_id'])->firstOrFail();
 
         $payment = $this->payments->record($user, $transaction, $method, $data['amount'], $data['tendered'] ?? null, $data['reference_no'] ?? null);
 
-        $change = $payment->change_given !== null && bccomp((string) $payment->change_given, '0', 2) > 0 ? __(' Change: :change.', ['change' => $payment->change_given]) : '';
+        $change = $payment->change_given !== null && Money::of((string) $payment->change_given)->isPositive() ? __(' Change: :change.', ['change' => $payment->change_given]) : '';
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Payment :number recorded.', ['number' => $payment->payment_number]).$change]);
 
         return back();

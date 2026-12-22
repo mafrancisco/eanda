@@ -1,9 +1,11 @@
 <?php
 
+use App\Models\PaymentMethod;
 use App\Models\RepairDiagnosis;
 use App\Models\RepairJob;
 use App\Models\RepairLabor;
 use App\Models\Service;
+use App\Services\RepairBilling;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -12,6 +14,10 @@ beforeEach(function () {
         'branch_id' => $this->s->a->id, 'technician_id' => $this->s->technicianA->id,
         'status_code' => 'in_progress', 'estimated_cost' => '1000.00', 'balance' => '1000.00', ...$o,
     ]);
+    // Money taken against the job, through the same service the screens use.
+    $this->payJob = fn (RepairJob $job, string $amount) => app(RepairBilling::class)->takePayment(
+        $this->s->managerA, $job, PaymentMethod::withoutGlobalScopes()->where('organization_id', $this->s->organization->id)->where('code', 'bank_transfer')->firstOrFail(), $amount, null, 'REF-1',
+    );
     $this->diagnose = fn ($user, RepairJob $job, array $o = []) => $this->actingAs($user)->post(
         route('repairs.diagnoses.store', $job),
         ['diagnosis' => 'Cracked LCD, dead touch', ...$o],
@@ -142,7 +148,8 @@ it('rejects a re-approval when nothing changed and from users without the permis
 // Charges
 
 it('adds a catalog service at its price and keeps the balance in step', function () {
-    $job = ($this->job)(['estimated_cost' => '1000.00', 'down_payment' => '200.00', 'balance' => '800.00']);
+    $job = ($this->job)(['estimated_cost' => '1000.00']);
+    ($this->payJob)($job, '200.00');
     $service = ($this->service)();
 
     ($this->charge)($this->s->technicianA, $job, ['service_id' => $service->id])->assertSessionHasNoErrors();
@@ -155,7 +162,8 @@ it('adds a catalog service at its price and keeps the balance in step', function
 });
 
 it('never lets the balance go below zero', function () {
-    $job = ($this->job)(['down_payment' => '900.00', 'balance' => '100.00']);
+    $job = ($this->job)();
+    ($this->payJob)($job, '900.00');
 
     ($this->charge)($this->s->managerA, $job, ['description' => 'Cleaning', 'amount' => '100.00']);
 
@@ -261,7 +269,8 @@ it('uses the charges to decide the release balance', function () {
 });
 
 it('sends diagnoses, charges and totals to the job page', function () {
-    $job = ($this->job)(['down_payment' => '100.00', 'balance' => '900.00']);
+    $job = ($this->job)();
+    ($this->payJob)($job, '100.00');
     ($this->diagnose)($this->s->technicianA, $job);
     ($this->charge)($this->s->managerA, $job, ['description' => 'Labor', 'amount' => '300.00']);
 

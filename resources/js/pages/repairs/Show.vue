@@ -6,6 +6,7 @@ import NativeSelect from '@/components/app/NativeSelect.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import ChargesPanel from '@/components/repairs/ChargesPanel.vue';
 import PartsPanel from '@/components/repairs/PartsPanel.vue';
+import PaymentsPanel from '@/components/repairs/PaymentsPanel.vue';
 import DiagnosisPanel from '@/components/repairs/DiagnosisPanel.vue';
 import PasscodeReveal from '@/components/repairs/PasscodeReveal.vue';
 import RepairStatusBadge from '@/components/app/RepairStatusBadge.vue';
@@ -83,6 +84,7 @@ const props = defineProps<{
         recordCharges: boolean;
         customCharges: boolean;
         allowNegative: boolean;
+        takePayment: boolean;
         overridePrice: boolean;
         approveEstimate: boolean;
     };
@@ -103,6 +105,31 @@ const props = defineProps<{
         description: string;
         amount: string;
     }[];
+    payments: {
+        id: number;
+        payment_number: string;
+        method: string;
+        amount: string;
+        change_given: string | null;
+        reference_no: string | null;
+        kind: string;
+        status: string;
+        by: string;
+        at: string;
+    }[];
+    transaction: {
+        id: number;
+        number: string;
+        status: string;
+        can_open: boolean;
+    } | null;
+    paymentMethods: {
+        id: number;
+        name: string;
+        is_cash: boolean;
+        requires_reference: boolean;
+    }[];
+    drawerOpen: boolean;
     parts: {
         id: number;
         sku: string;
@@ -730,6 +757,16 @@ function changeStatus(): void {
             :can-override-price="can.overridePrice"
             :can-allow-negative="can.allowNegative"
             :is-claim="claim_of !== null"
+        />
+
+        <PaymentsPanel
+            :job-id="job.id"
+            :payments="payments"
+            :transaction="transaction"
+            :methods="paymentMethods"
+            :drawer-open="drawerOpen"
+            :balance="totals.balance"
+            :can-take="can.takePayment"
         />
 
         <ChargesPanel
