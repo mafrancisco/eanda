@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Http\Controllers\Pos;
+
+use App\Http\Controllers\Controller;
+use App\Models\Payment;
+use App\Models\Transaction;
+use App\Models\TransactionItem;
+use App\Models\User;
+use App\Services\BranchContext;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Transactions and their receipts. Managers (anyone who can void) see every transaction in their
+ * branches. Cashiers see only the ones they rang up.
+ */
+class TransactionController extends Controller
+{
+    public function __construct(private readonly BranchContext $context) {}
+
+    public function index(Request $request): Response
+    {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'in:open,completed,voided'],
+            'payment' => ['nullable', 'in:unpaid,partial,paid'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ]);
+        $user = $request->user();
+        $branchId = $this->context->currentId($user);
+
+        $rows = $this->visible($user)
+            ->with(['customer:id,full_name', 'cashier:id,name', 'branch:id,code,name'])
+            ->when($branchId, fn (Builder $q, int $id) => $q->where('branch_id', $id))
+            ->when($filters['search'] ?? null, fn (Builder $q, string $s) => $q->where(fn (Builder $q) => $q
+                ->where('transaction_number', 'like', "%{$s}%")->orWhereHas('customer', fn (Builder $q) => $q->where('full_name', 'like', "%{$s}%"))))
+            ->when($filters['status'] ?? null, fn (Builder $q, string $s) => $q->where('status', $s))
+            ->when(($filters['payment'] ?? null) === 'unpaid', fn (Builder $q) => $q->where('status', '!=', Transaction::VOIDED)->where('amount_paid', 0)->where('grand_total', '>', 0))
+            ->when(($filters['payment'] ?? null) === 'partial', fn (Builder $q) => $q->where('status', '!=', Transaction::VOIDED)->where('amount_paid', '>', 0)->where('balance', '>', 0))
+            ->when(($filters['payment'] ?? null) === 'paid', fn (Builder $q) => $q->where('status', '!=', Transaction::VOIDED)->where('balance', 0))
+            ->when($filters['from'] ?? null, fn (Builder $q, string $d) => $q->where('transacted_at', '>=', $d))
+            ->when($filters['to'] ?? null, fn (Builder $q, string $d) => $q->where('transacted_at', '<', Carbon::parse($d)->addDay()->toDateString()))
+            ->orderByDesc('transacted_at')->orderByDesc('id')
+            ->paginate(20)->withQueryString()
+            ->through(fn (Transaction $t) => [
+                'id' => $t->id,
+                'transaction_number' => $t->transaction_number,
+                'type' => $t->type,
+                'status' => $t->status,
+                'customer' => $t->customer?->full_name,
+                'cashier' => $t->cashier->name,
+                'branch' => $t->branch->name,
+                'grand_total' => $t->grand_total,
+                'amount_paid' => $t->amount_paid,
+                'balance' => $t->balance,
+                'at' => $t->transacted_at->toIso8601String(),
+            ]);
+
+        return Inertia::render('transactions/Index', [
+            'transactions' => $rows,
+            'filters' => $filters,
+            'seesAll' => $user->can('transactions.void'),
+        ]);
+    }
+
+    public function show(Request $request, Transaction $transaction): Response
+    {
+        abort_unless($this->visible($request->user())->whereKey($transaction->id)->exists(), 404);
+
+        $transaction->load(['items', 'payments.method', 'payments.receiver:id,name', 'customer:id,customer_code,full_name,phone', 'cashier:id,name', 'branch:id,code,name', 'void.voider:id,name', 'void.authorizer:id,name']);
+        $user = $request->user();
+
+        return Inertia::render('transactions/Show', [
+            'transaction' => [
+                'id' => $transaction->id,
+                'transaction_number' => $transaction->transaction_number,
+                'type' => $transaction->type,
+                'status' => $transaction->status,
+                'branch' => $transaction->branch->name,
+                'cashier' => $transaction->cashier->name,
+                'customer' => $transaction->customer ? $transaction->customer->only(['id', 'customer_code', 'full_name', 'phone']) : null,
+                'at' => $transaction->transacted_at->toIso8601String(),
+                'subtotal' => $transaction->subtotal,
+                'discount_total' => $transaction->discount_total,
+                'tax_total' => $transaction->tax_total,
+                'grand_total' => $transaction->grand_total,
+                'amount_paid' => $transaction->amount_paid,
+                'refunded_total' => $transaction->refunded_total,
+                'balance' => $transaction->balance,
+                'discount_reason' => $transaction->discount_reason,
+                'notes' => $transaction->notes,
+                'repair_job_id' => $transaction->repair_job_id,
+                'prices_include_tax' => (bool) ($transaction->business_snapshot['prices_tax_inclusive'] ?? true),
+                'items' => $transaction->items->map(fn (TransactionItem $i) => [
+                    'id' => $i->id,
+                    'description' => $i->description,
+                    'sku' => $i->sku_snapshot,
+                    'quantity' => $i->quantity,
+                    'unit_price' => $i->unit_price,
+                    'discount_amount' => $i->discount_amount,
+                    'tax_amount' => $i->tax_amount,
+                    'line_total' => $i->line_total,
+                ])->values(),
+                'payments' => $transaction->payments->sortBy('id')->map(fn (Payment $p) => [
+                    'id' => $p->id,
+                    'payment_number' => $p->payment_number,
+                    'method' => $p->method->name,
+                    'amount' => $p->amount,
+                    'tendered' => $p->tendered,
+                    'change_given' => $p->change_given,
+                    'reference_no' => $p->reference_no,
+                    'status' => $p->status,
+                    'by' => $p->receiver->name,
+                    'at' => $p->paid_at->toIso8601String(),
+                ])->values(),
+                'void' => $transaction->void ? [
+                    'reason' => $transaction->void->reason,
+                    'by' => $transaction->void->voider->name,
+                    'authorized_by' => $transaction->void->authorizer->name,
+                    'at' => $transaction->void->voided_at->toIso8601String(),
+                ] : null,
+            ],
+            'can' => [
+                'pos' => $user->can('pos.use'),
+            ],
+        ]);
+    }
+
+    /** @return Builder<Transaction> */
+    private function visible(User $user): Builder
+    {
+        return Transaction::query()->when(! $user->can('transactions.void'), fn (Builder $q) => $q->where('cashier_id', $user->id));
+    }
+}

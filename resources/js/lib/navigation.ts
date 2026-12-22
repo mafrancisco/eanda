@@ -1,5 +1,7 @@
 import {
     Boxes,
+    Receipt,
+    ShoppingCart,
     ArrowLeftRight,
     PackagePlus,
     Truck,
@@ -27,6 +29,8 @@ import { index as branchesIndex } from '@/routes/admin/branches';
 import { index as productsIndex } from '@/routes/catalog/products';
 import { index as servicesIndex } from '@/routes/catalog/services';
 import { index as customersIndex } from '@/routes/customers';
+import { index as posIndex } from '@/routes/pos';
+import { index as transactionsIndex } from '@/routes/transactions';
 import { index as purchaseOrdersIndex } from '@/routes/purchasing/orders';
 import { index as suppliersIndex } from '@/routes/suppliers';
 import { index as adjustmentsIndex } from '@/routes/inventory/adjustments';
@@ -93,6 +97,25 @@ export const navigation: NavGroup[] = [
                 activePrefix: '/catalog/service',
                 icon: Wrench,
                 permission: 'services.view',
+            },
+        ],
+    },
+    {
+        title: 'Sales',
+        items: [
+            {
+                title: 'Point of Sale',
+                href: posIndex(),
+                activePrefix: '/pos',
+                icon: ShoppingCart,
+                permission: 'pos.use',
+            },
+            {
+                title: 'Transactions',
+                href: transactionsIndex(),
+                activePrefix: '/transactions',
+                icon: Receipt,
+                permission: 'transactions.view',
             },
         ],
     },

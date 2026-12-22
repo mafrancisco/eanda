@@ -25,6 +25,9 @@ use App\Http\Controllers\Inventory\StockController;
 use App\Http\Controllers\Inventory\TransferController;
 use App\Http\Controllers\Inventory\ValuationController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Pos\CashDrawerController;
+use App\Http\Controllers\Pos\PosController;
+use App\Http\Controllers\Pos\TransactionController;
 use App\Http\Controllers\Purchasing\PurchaseOrderController;
 use App\Http\Controllers\Purchasing\SupplierController;
 use App\Http\Controllers\RepairController;
@@ -88,6 +91,19 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [SupplierController::class, 'index'])->name('index');
             Route::get('{supplier}', [SupplierController::class, 'show'])->whereNumber('supplier')->name('show');
         });
+    });
+
+    Route::middleware('can:pos.use')->prefix('pos')->name('pos.')->group(function () {
+        Route::get('/', [PosController::class, 'index'])->name('index');
+        Route::get('search', [PosController::class, 'search'])->name('search');
+        Route::get('customers', [PosController::class, 'customers'])->name('customers');
+        Route::post('quote', [PosController::class, 'quote'])->name('quote');
+        Route::post('checkout', [PosController::class, 'checkout'])->name('checkout');
+    });
+    Route::post('cash-drawer/open', [CashDrawerController::class, 'open'])->middleware('can:cash-drawer.open-close')->name('cash-drawer.open');
+    Route::middleware('can:transactions.view')->prefix('transactions')->name('transactions.')->group(function () {
+        Route::get('/', [TransactionController::class, 'index'])->name('index');
+        Route::get('{transaction}', [TransactionController::class, 'show'])->whereNumber('transaction')->name('show');
     });
 
     Route::prefix('purchasing/orders')->name('purchasing.orders.')->whereNumber('order')->group(function () {

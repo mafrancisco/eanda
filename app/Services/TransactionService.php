@@ -52,6 +52,41 @@ class TransactionService
         }
     }
 
+    /**
+     * What the sale would come to, without saving anything. The screen asks for this after every change,
+     * so the cashier sees the same numbers the server will use.
+     *
+     * @param  array<string, mixed>  $cart  items and discount only
+     * @return array{lines: list<array<string, string>>, subtotal: string, discount_total: string, tax_total: string, grand_total: string, discount_percent: string, needs_approval: bool, needs_reason: bool}
+     */
+    public function quote(User $actor, Branch $branch, array $cart): array
+    {
+        abort_unless($actor->can('pos.use') && $actor->canAccessBranch($branch), 403);
+
+        $sales = $this->settings->group($branch->organization_id, 'sales');
+        $items = $cart['items'] ?? [];
+        $resolved = $items === [] ? [] : $this->resolveLines($actor, $items);
+        $totals = $this->calculator->calculate(
+            array_map(fn (array $l) => ['unit_price' => $l['unit_price'], 'quantity' => $l['quantity'], 'discount' => $l['discount']], $resolved),
+            $this->discountInput($cart['discount'] ?? null),
+            (string) $sales['tax_rate'],
+            (bool) $sales['prices_tax_inclusive'],
+        );
+
+        $percent = $this->calculator->discountPercent($totals['discount_total'], $totals['subtotal']);
+        $needsApproval = Money::of($totals['discount_total'])->isPositive()
+            && bccomp(MovingAverage::num($percent), MovingAverage::num((string) $sales['cashier_max_discount_percent']), 2) > 0
+            && ! $actor->can('discounts.override-limit');
+        $repriced = collect($resolved)->contains(fn (array $l) => $l['catalog_price'] !== null && Money::of($l['unit_price'])->compare($l['catalog_price']) !== 0);
+
+        return [
+            ...$totals,
+            'discount_percent' => $percent,
+            'needs_approval' => $needsApproval,
+            'needs_reason' => $needsApproval || $repriced,
+        ];
+    }
+
     /** @param  array<string, mixed>  $cart */
     private function ringUp(User $actor, Branch $branch, array $cart): Transaction
     {
