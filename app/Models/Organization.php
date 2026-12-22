@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Storage;
  * @property int $id
  * @property string $name
  * @property string|null $logo_path
+ * @property string|null $icon_path
  * @property array<string, string|null>|null $registration_info
  * @property string $currency
  * @property string $timezone
@@ -69,6 +70,11 @@ class Organization extends Model
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
+    }
+
+    public function iconUrl(): ?string
+    {
+        return $this->icon_path ? Storage::disk('public')->url($this->icon_path) : null;
     }
 
     public function logoUrl(): ?string

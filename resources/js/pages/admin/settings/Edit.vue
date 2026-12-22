@@ -74,6 +74,8 @@ const form = useForm<Record<string, any>>(
               registration_info: { ...v.registration_info },
               logo: null as File | null,
               remove_logo: false,
+              icon: null as File | null,
+              remove_icon: false,
           }
         : props.group === 'operations'
           ? {
@@ -86,6 +88,7 @@ const form = useForm<Record<string, any>>(
 );
 
 const logoPreview = ref<string | null>(v.logo_url ?? null);
+const iconPreview = ref<string | null>(v.icon_url ?? null);
 
 function pickLogo(event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0] ?? null;
@@ -100,6 +103,19 @@ function removeLogo(): void {
     logoPreview.value = null;
 }
 
+function pickIcon(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    form.icon = file;
+    form.remove_icon = false;
+    iconPreview.value = file ? URL.createObjectURL(file) : (v.icon_url ?? null);
+}
+
+function removeIcon(): void {
+    form.icon = null;
+    form.remove_icon = true;
+    iconPreview.value = null;
+}
+
 const textarea =
     'w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
@@ -109,6 +125,7 @@ function submit(): void {
         forceFormData: props.group === 'business',
         onSuccess: () => {
             form.logo = null;
+            form.icon = null;
         },
     });
 }
@@ -197,6 +214,51 @@ function submit(): void {
                                     class="text-sm text-destructive"
                                 >
                                     {{ form.errors.logo }}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4 sm:col-span-2">
+                            <div
+                                class="flex size-20 items-center justify-center overflow-hidden rounded-2xl border bg-white"
+                            >
+                                <img
+                                    v-if="iconPreview"
+                                    :src="iconPreview"
+                                    alt="Icon preview"
+                                    class="size-full object-contain"
+                                />
+                                <span
+                                    v-else
+                                    class="px-1 text-center text-xs text-muted-foreground"
+                                    >Uses the logo</span
+                                >
+                            </div>
+                            <div class="grid gap-2">
+                                <Input
+                                    type="file"
+                                    accept="image/png,image/jpeg,image/webp"
+                                    aria-label="Icon"
+                                    @change="pickIcon"
+                                />
+                                <p class="text-xs text-muted-foreground">
+                                    Optional. A square picture, at least 128 px,
+                                    for the browser tab and phone home screens.
+                                    Without one, the logo is used.
+                                </p>
+                                <Button
+                                    v-if="iconPreview"
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    class="w-fit"
+                                    @click="removeIcon"
+                                    >Remove icon</Button
+                                >
+                                <p
+                                    v-if="form.errors.icon"
+                                    class="text-sm text-destructive"
+                                >
+                                    {{ form.errors.icon }}
                                 </p>
                             </div>
                         </div>

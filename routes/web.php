@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\BranchSwitchController;
+use App\Http\Controllers\BrandIconController;
 use App\Http\Controllers\Catalog\DeviceCatalogController;
 use App\Http\Controllers\Catalog\ProductCategoryController;
 use App\Http\Controllers\Catalog\ProductController;
@@ -42,6 +43,8 @@ use App\Http\Controllers\WarrantyController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
+// The favicon and home-screen icons, made from the uploaded logo. Public, because the sign-in page shows them.
+Route::get('brand/icon/{size}', [BrandIconController::class, 'show'])->whereNumber('size')->name('brand.icon');
 
 Route::middleware('auth')->group(function () {
     Route::get('password/change', [ChangePasswordController::class, 'edit'])->name('password.change');

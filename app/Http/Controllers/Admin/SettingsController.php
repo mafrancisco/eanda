@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SettingsRequest;
 use App\Services\SettingsService;
+use App\Support\BrandIcon;
 use App\Support\ImageUpload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,7 @@ class SettingsController extends Controller
                 ...$organization->only(['name', 'legal_name', 'address', 'phone', 'email', 'website', 'currency', 'timezone']),
                 'registration_info' => array_merge(['tin' => null, 'business_permit' => null, 'dti_sec' => null], (array) $organization->registration_info),
                 'logo_url' => $organization->logoUrl(),
+                'icon_url' => $organization->iconUrl(),
             ]
             : $this->settings->group($organization, $group);
 
@@ -46,16 +48,42 @@ class SettingsController extends Controller
 
         if ($group === 'business') {
             DB::transaction(function () use ($organization, $data, $request) {
-                $organization->fill(collect($data)->except(['logo', 'remove_logo'])->all());
+                $organization->fill(collect($data)->except(['logo', 'remove_logo', 'icon', 'remove_icon'])->all());
 
                 if ($request->hasFile('logo')) {
                     $old = $organization->logo_path;
                     $organization->logo_path = ImageUpload::store($request->file('logo'), 'public', 'logos', 600, 'logo');
-                    DB::afterCommit(fn () => $old && Storage::disk('public')->delete($old));
+                    DB::afterCommit(function () use ($old) {
+                        if ($old) {
+                            Storage::disk('public')->delete($old);
+                            BrandIcon::forget($old);
+                        }
+                    });
                 } elseif ($request->boolean('remove_logo') && $organization->logo_path) {
                     $old = $organization->logo_path;
                     $organization->logo_path = null;
-                    DB::afterCommit(fn () => Storage::disk('public')->delete($old));
+                    DB::afterCommit(function () use ($old) {
+                        Storage::disk('public')->delete($old);
+                        BrandIcon::forget($old);
+                    });
+                }
+
+                if ($request->hasFile('icon')) {
+                    $old = $organization->icon_path;
+                    $organization->icon_path = ImageUpload::store($request->file('icon'), 'public', 'icons', 1024, 'icon');
+                    DB::afterCommit(function () use ($old) {
+                        if ($old) {
+                            Storage::disk('public')->delete($old);
+                            BrandIcon::forget($old);
+                        }
+                    });
+                } elseif ($request->boolean('remove_icon') && $organization->icon_path) {
+                    $old = $organization->icon_path;
+                    $organization->icon_path = null;
+                    DB::afterCommit(function () use ($old) {
+                        Storage::disk('public')->delete($old);
+                        BrandIcon::forget($old);
+                    });
                 }
 
                 $organization->save();

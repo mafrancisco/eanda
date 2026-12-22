@@ -104,7 +104,9 @@ beforeEach(function () {
 
 it('requires login on every route except the public ones', function () {
     $public = ['home', 'login', 'login.store', 'logout', 'password.request', 'password.email', 'password.reset', 'password.update',
-        'two-factor.login', 'two-factor.login.store', 'storage.local', 'storage.local.upload', 'up'];
+        'two-factor.login', 'two-factor.login.store', 'storage.local', 'storage.local.upload', 'up',
+        // The favicon: only the logo the sign-in page already shows.
+        'brand.icon'];
 
     $unprotected = collect(Route::getRoutes()->getRoutes())
         ->filter(fn (RoutingRoute $r) => ! in_array($r->getName(), $public, true)

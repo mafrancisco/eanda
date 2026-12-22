@@ -11,8 +11,8 @@ import { store } from '@/routes/login';
 
 defineOptions({
     layout: {
-        title: 'Log in to your account',
-        description: 'Enter your username and password to sign in',
+        title: 'Welcome back',
+        description: 'Sign in with your staff username and password.',
     },
 });
 
@@ -51,6 +51,7 @@ defineProps<{
                     autocapitalize="none"
                     spellcheck="false"
                     placeholder="e.g. cashier.mnl"
+                    class="h-11"
                 />
                 <InputError :message="errors.username" />
             </div>
@@ -64,6 +65,7 @@ defineProps<{
                     :tabindex="2"
                     autocomplete="current-password"
                     placeholder="Password"
+                    class="h-11"
                 />
                 <InputError :message="errors.password" />
             </div>
@@ -77,15 +79,17 @@ defineProps<{
 
             <Button
                 type="submit"
-                class="mt-4 w-full"
+                class="mt-2 h-11 w-full text-[15px]"
                 :tabindex="4"
                 :disabled="processing"
                 data-test="login-button"
             >
                 <Spinner v-if="processing" />
-                Log in
+                Sign in
             </Button>
-            <p class="text-center text-sm text-muted-foreground">
+            <p
+                class="rounded-xl border bg-muted/40 px-4 py-3 text-center text-sm text-muted-foreground"
+            >
                 Forgot your password? Ask your branch manager or administrator
                 to reset it.
             </p>

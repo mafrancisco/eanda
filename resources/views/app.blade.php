@@ -30,9 +30,16 @@
             }
         </style>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        {{-- The favicon is the logo uploaded in Settings. Without one, the built-in icon is used. --}}
+        @if (! empty($brandIcons))
+            <link rel="icon" type="image/png" sizes="32x32" href="{{ $brandIcons[32] }}">
+            <link rel="icon" type="image/png" sizes="192x192" href="{{ $brandIcons[192] }}">
+            <link rel="apple-touch-icon" href="{{ $brandIcons[180] }}">
+        @else
+            <link rel="icon" href="/favicon.ico" sizes="any">
+            <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+            <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        @endif
 
         @fonts
 

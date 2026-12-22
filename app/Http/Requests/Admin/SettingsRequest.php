@@ -36,6 +36,9 @@ class SettingsRequest extends FormRequest
                 'timezone' => ['required', 'string', Rule::in(timezone_identifiers_list())],
                 'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048', 'dimensions:max_width=3000,max_height=3000'],
                 'remove_logo' => ['sometimes', 'boolean'],
+                // A square picture for the browser tab and phone home screens. Big enough to stay sharp when small.
+                'icon' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048', 'dimensions:min_width=128,min_height=128,max_width=3000,max_height=3000'],
+                'remove_icon' => ['sometimes', 'boolean'],
             ],
             'receipt' => [
                 'header' => ['nullable', 'string', 'max:500'],
