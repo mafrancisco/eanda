@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { useDebounceFn } from '@vueuse/core';
 import { Banknote, Plus, Search, Trash2, UserRound, X } from '@lucide/vue';
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
@@ -17,6 +17,7 @@ import { formatDateTime, formatMoney } from '@/lib/format';
 import {
     checkout,
     customers as customerSearch,
+    hardware,
     quote as quoteRoute,
     search as productSearch,
 } from '@/routes/pos';
@@ -433,8 +434,12 @@ const textarea =
                     : 'Choose a branch first.'
             "
         >
-            <template v-if="drawer" #actions>
+            <template #actions>
+                <Button variant="ghost" size="sm" as-child>
+                    <Link :href="hardware()">Hardware check</Link>
+                </Button>
                 <span
+                    v-if="drawer"
                     class="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"
                 >
                     <Banknote class="size-3.5" /> Drawer open since

@@ -101,6 +101,8 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('can:pos.use')->prefix('pos')->name('pos.')->group(function () {
         Route::get('/', [PosController::class, 'index'])->name('index');
+        Route::get('hardware', [PosController::class, 'hardware'])->name('hardware');
+        Route::get('hardware/print/{size}', [PosController::class, 'hardwarePrint'])->name('hardware.print');
         Route::get('search', [PosController::class, 'search'])->name('search');
         Route::get('customers', [PosController::class, 'customers'])->name('customers');
         Route::post('quote', [PosController::class, 'quote'])->name('quote');

@@ -15,6 +15,8 @@ use App\Services\CashDrawerService;
 use App\Services\InventoryService;
 use App\Services\SettingsService;
 use App\Services\TransactionService;
+use App\Support\Code39;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -26,6 +28,11 @@ use Inertia\Response;
 /** The point of sale. Everything here needs pos.use, and sells in one branch at a time. */
 class PosController extends Controller
 {
+    public const SIZES = ['58mm', '80mm', 'a4'];
+
+    /** Printed on the test page so a scanner can read it back. */
+    public const TEST_CODE = 'HW-TEST-0001';
+
     public function __construct(
         private readonly BranchContext $context,
         private readonly TransactionService $transactions,
@@ -65,6 +72,30 @@ class PosController extends Controller
                 'openDrawer' => $user->can('cash-drawer.open-close'),
                 'allowNegative' => $user->can('inventory.allow-negative'),
             ],
+        ]);
+    }
+
+    /** A page to test the scanner, with a test printout at each paper size. */
+    public function hardware(): Response
+    {
+        return Inertia::render('pos/Hardware', ['sizes' => self::SIZES, 'code' => self::TEST_CODE]);
+    }
+
+    public function hardwarePrint(Request $request, string $size): View
+    {
+        abort_unless(in_array($size, self::SIZES, true), 404);
+
+        return view('print.hardware-test', [
+            'title' => 'Print test',
+            'reference' => $size,
+            'size' => $size,
+            'sizeLabel' => $size === 'a4' ? 'A4' : str_replace('mm', ' mm', $size),
+            'date' => now($request->user()->organization->timezone)->format('M j, Y g:i A'),
+            'code' => self::TEST_CODE,
+            'barcode' => Code39::svg(self::TEST_CODE),
+            'sizeUrls' => array_combine(self::SIZES, array_map(fn (string $s) => route('pos.hardware.print', $s), self::SIZES)),
+            'backUrl' => route('pos.hardware'),
+            'backLabel' => 'Back to hardware check',
         ]);
     }
 
