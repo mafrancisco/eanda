@@ -26,6 +26,7 @@ use App\Http\Controllers\Inventory\TransferController;
 use App\Http\Controllers\Inventory\ValuationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Pos\CashDrawerController;
+use App\Http\Controllers\Pos\PaymentController;
 use App\Http\Controllers\Pos\PosController;
 use App\Http\Controllers\Pos\TransactionController;
 use App\Http\Controllers\Purchasing\PurchaseOrderController;
@@ -104,6 +105,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('can:transactions.view')->prefix('transactions')->name('transactions.')->group(function () {
         Route::get('/', [TransactionController::class, 'index'])->name('index');
         Route::get('{transaction}', [TransactionController::class, 'show'])->whereNumber('transaction')->name('show');
+        Route::post('{transaction}/payments', [PaymentController::class, 'store'])->middleware('can:payments.accept')->whereNumber('transaction')->name('payments.store');
     });
 
     Route::prefix('purchasing/orders')->name('purchasing.orders.')->whereNumber('order')->group(function () {

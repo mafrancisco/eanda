@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Pos;
 
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
+use App\Models\PaymentMethod;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\User;
 use App\Services\BranchContext;
+use App\Services\CashDrawerService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -20,7 +22,7 @@ use Inertia\Response;
  */
 class TransactionController extends Controller
 {
-    public function __construct(private readonly BranchContext $context) {}
+    public function __construct(private readonly BranchContext $context, private readonly CashDrawerService $drawers) {}
 
     public function index(Request $request): Response
     {
@@ -125,8 +127,13 @@ class TransactionController extends Controller
                     'at' => $transaction->void->voided_at->toIso8601String(),
                 ] : null,
             ],
+            'methods' => PaymentMethod::query()->where('is_active', true)->orderBy('sort_order')->get()
+                ->map(fn (PaymentMethod $m) => ['id' => $m->id, 'name' => $m->name, 'is_cash' => $m->isCash(), 'requires_reference' => $m->requires_reference])->values(),
+            'drawerOpen' => $this->drawers->openFor($user, $transaction->branch_id) !== null,
             'can' => [
                 'pos' => $user->can('pos.use'),
+                'pay' => $transaction->status !== Transaction::VOIDED && bccomp((string) $transaction->balance, '0', 2) > 0
+                    && $user->can('payments.accept') && $user->canAccessBranch($transaction->branch_id),
             ],
         ]);
     }

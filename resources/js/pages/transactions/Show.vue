@@ -1,18 +1,24 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Plus } from '@lucide/vue';
+import { computed } from 'vue';
 import DataTable from '@/components/app/DataTable.vue';
+import FormField from '@/components/app/FormField.vue';
+import NativeSelect from '@/components/app/NativeSelect.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
 import { formatDateTime, formatMoney } from '@/lib/format';
 import { index as posIndex } from '@/routes/pos';
 import { index } from '@/routes/transactions';
+import { store as storePayment } from '@/routes/transactions/payments';
 
 type Status = 'open' | 'completed' | 'voided';
 
-defineProps<{
+const props = defineProps<{
     transaction: {
         id: number;
         transaction_number: string;
@@ -67,12 +73,46 @@ defineProps<{
             at: string;
         } | null;
     };
-    can: { pos: boolean };
+    methods: {
+        id: number;
+        name: string;
+        is_cash: boolean;
+        requires_reference: boolean;
+    }[];
+    drawerOpen: boolean;
+    can: { pos: boolean; pay: boolean };
 }>();
 
 defineOptions({
     layout: { breadcrumbs: [{ title: 'Transactions', href: index() }] },
 });
+
+const form = useForm({
+    payment_method_id: props.methods[0]?.id ?? null,
+    amount: props.transaction.balance,
+    tendered: props.transaction.balance,
+    reference_no: '',
+});
+const method = computed(() =>
+    props.methods.find((m) => m.id === form.payment_method_id),
+);
+const change = computed(() =>
+    method.value?.is_cash && Number(form.tendered) > Number(form.amount)
+        ? (Number(form.tendered) - Number(form.amount)).toFixed(2)
+        : '0.00',
+);
+
+function pay(): void {
+    form.transform((data) => ({
+        ...data,
+        tendered: method.value?.is_cash ? data.tendered : null,
+    })).post(storePayment.url(props.transaction.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            form.reset('reference_no');
+        },
+    });
+}
 
 const statusLabel: Record<Status, string> = {
     open: 'Open',
@@ -245,6 +285,95 @@ const columns = [
                         >
                     </div>
                 </div>
+            </CardContent>
+        </Card>
+
+        <Card v-if="can.pay">
+            <CardHeader
+                ><CardTitle class="text-base"
+                    >Take a payment</CardTitle
+                ></CardHeader
+            >
+            <CardContent>
+                <Alert v-if="method?.is_cash && !drawerOpen" class="mb-4">
+                    <AlertDescription
+                        >You have no open drawer, so cash will be refused. Open
+                        one at the point of sale.</AlertDescription
+                    >
+                </Alert>
+                <form
+                    class="grid max-w-2xl gap-4 sm:grid-cols-2"
+                    @submit.prevent="pay"
+                >
+                    <FormField
+                        label="Method"
+                        for="pay_method"
+                        :error="form.errors.payment_method_id"
+                        required
+                    >
+                        <NativeSelect
+                            id="pay_method"
+                            v-model="form.payment_method_id"
+                            :options="
+                                methods.map((m) => ({
+                                    value: m.id,
+                                    label: m.name,
+                                }))
+                            "
+                        />
+                    </FormField>
+                    <FormField
+                        label="Amount"
+                        for="pay_amount"
+                        :error="form.errors.amount"
+                        required
+                    >
+                        <Input
+                            id="pay_amount"
+                            v-model="form.amount"
+                            inputmode="decimal"
+                        />
+                    </FormField>
+                    <FormField
+                        v-if="method?.is_cash"
+                        label="Cash handed over"
+                        for="pay_tendered"
+                        :error="form.errors.tendered"
+                    >
+                        <Input
+                            id="pay_tendered"
+                            v-model="form.tendered"
+                            inputmode="decimal"
+                        />
+                    </FormField>
+                    <FormField
+                        v-else
+                        :label="
+                            method?.requires_reference
+                                ? 'Reference number'
+                                : 'Reference (optional)'
+                        "
+                        for="pay_ref"
+                        :error="form.errors.reference_no"
+                    >
+                        <Input
+                            id="pay_ref"
+                            v-model="form.reference_no"
+                            maxlength="80"
+                        />
+                    </FormField>
+                    <p
+                        v-if="Number(change) > 0"
+                        class="text-base font-semibold sm:col-span-2"
+                    >
+                        Change: {{ formatMoney(change) }}
+                    </p>
+                    <div class="sm:col-span-2">
+                        <Button type="submit" :disabled="form.processing">
+                            <Spinner v-if="form.processing" /> Record payment
+                        </Button>
+                    </div>
+                </form>
             </CardContent>
         </Card>
     </div>
