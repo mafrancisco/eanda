@@ -85,7 +85,7 @@ Legend: `[ ]` open, `[x]` done. Requirement IDs refer to `requirements.md`. Each
 - [x] 4b.9 Outstanding balances view and later payments
 - [x] 4b.10 Hardware check: thermal printing and barcode scanner
 - [x] 4b.11 Tests: totals, payments, void and refund, drawer, concurrency, isolation, repair release
-- [ ] 4b.12 Phase 4b report
+- [x] 4b.12 Phase 4b report
 
 ## Phase 5: Central administration (R12, R13, R14)
 
