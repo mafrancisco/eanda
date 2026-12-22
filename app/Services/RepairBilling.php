@@ -58,7 +58,7 @@ class RepairBilling
             'repair_job_id' => $job->id,
             'transacted_at' => $job->received_at,
             'subtotal' => '0.00', 'discount_total' => '0.00', 'tax_total' => '0.00', 'grand_total' => '0.00',
-            'amount_paid' => '0.00', 'refunded_total' => '0.00', 'balance' => '0.00', 'total_cost' => '0.00',
+            'amount_paid' => '0.00', 'refunded_total' => '0.00', 'returned_total' => '0.00', 'balance' => '0.00', 'total_cost' => '0.00',
             'customer_snapshot' => $job->customer_snapshot,
             'branch_snapshot' => $job->branch_snapshot,
             'business_snapshot' => $job->business_snapshot,
@@ -212,18 +212,27 @@ class RepairBilling
             }
         }
 
-        $paid = Money::of((string) $transaction->amount_paid);
-        $grand = Money::of($totals['grand_total']);
-        $owing = $grand->sub($paid);
-
         $transaction->forceFill([
             'subtotal' => $totals['subtotal'],
             'discount_total' => $totals['discount_total'],
             'tax_total' => $totals['tax_total'],
             'grand_total' => $totals['grand_total'],
             'total_cost' => (string) $cost,
-            'balance' => $owing->isPositive() ? (string) $owing : '0.00',
-        ])->save();
+        ]);
+        $transaction->forceFill(['balance' => (string) $transaction->owing()])->save();
+    }
+
+    /** After a refund on a repair's bill, the job's cached amounts follow. */
+    public function refreshFromTransaction(Transaction $transaction): void
+    {
+        if ($transaction->repair_job_id === null) {
+            return;
+        }
+
+        $job = RepairJob::withoutGlobalScopes()->whereKey($transaction->repair_job_id)->first();
+        if ($job !== null) {
+            $this->refreshJob($job, $transaction);
+        }
     }
 
     /** Copies what was paid and what is owed onto the job, where the repair screens read it. */

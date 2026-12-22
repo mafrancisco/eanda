@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Pos;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Models\PaymentMethod;
+use App\Models\Refund;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\User;
 use App\Services\BranchContext;
 use App\Services\CashDrawerService;
+use App\Services\TransactionReversalService;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -23,7 +25,11 @@ use Inertia\Response;
  */
 class TransactionController extends Controller
 {
-    public function __construct(private readonly BranchContext $context, private readonly CashDrawerService $drawers) {}
+    public function __construct(
+        private readonly BranchContext $context,
+        private readonly CashDrawerService $drawers,
+        private readonly TransactionReversalService $reversals,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -75,7 +81,9 @@ class TransactionController extends Controller
     {
         abort_unless($this->visible($request->user())->whereKey($transaction->id)->exists(), 404);
 
-        $transaction->load(['items', 'payments.method', 'payments.receiver:id,name', 'customer:id,customer_code,full_name,phone', 'cashier:id,name', 'branch:id,code,name', 'void.voider:id,name', 'void.authorizer:id,name']);
+        $transaction->load(['items', 'payments.method', 'payments.receiver:id,name', 'customer:id,customer_code,full_name,phone', 'cashier:id,name', 'branch:id,code,name', 'void.voider:id,name', 'void.authorizer:id,name', 'refunds.method', 'refunds.authorizer:id,name']);
+        $returnable = $this->reversals->returnable($transaction);
+        $soldGoods = $transaction->status === Transaction::COMPLETED && $transaction->type !== 'repair';
         $user = $request->user();
 
         return Inertia::render('transactions/Show', [
@@ -108,6 +116,7 @@ class TransactionController extends Controller
                     'discount_amount' => $i->discount_amount,
                     'tax_amount' => $i->tax_amount,
                     'line_total' => $i->line_total,
+                    'returnable' => $soldGoods ? ($returnable[$i->id] ?? 0) : 0,
                 ])->values(),
                 'payments' => $transaction->payments->sortBy('id')->map(fn (Payment $p) => [
                     'id' => $p->id,
@@ -120,6 +129,18 @@ class TransactionController extends Controller
                     'status' => $p->status,
                     'by' => $p->receiver->name,
                     'at' => $p->paid_at->toIso8601String(),
+                ])->values(),
+                'returned_total' => $transaction->returned_total,
+                'overpaid' => (string) $transaction->overpaid(),
+                'refunds' => $transaction->refunds->sortBy('id')->map(fn (Refund $r) => [
+                    'id' => $r->id,
+                    'refund_number' => $r->refund_number,
+                    'method' => $r->method->name,
+                    'amount' => $r->amount,
+                    'reason' => $r->reason,
+                    'authorized_by' => $r->authorizer->name,
+                    'is_void' => $r->transaction_void_id !== null,
+                    'at' => $r->refunded_at->toIso8601String(),
                 ])->values(),
                 'void' => $transaction->void ? [
                     'reason' => $transaction->void->reason,
@@ -134,6 +155,12 @@ class TransactionController extends Controller
             'can' => [
                 'pos' => $user->can('pos.use'),
                 // The first print needs only transactions.view. Copies of a printed document need the reprint right.
+                'void' => $transaction->status === Transaction::COMPLETED && $transaction->type !== 'repair'
+                    && ! Money::of((string) $transaction->refunded_total)->isPositive() && ! Money::of((string) $transaction->returned_total)->isPositive(),
+                'refund' => $transaction->status !== Transaction::VOIDED
+                    && ($transaction->overpaid()->isPositive() || ($soldGoods && $returnable->sum() > 0 && Money::of((string) $transaction->amount_paid)->sub((string) $transaction->refunded_total)->isPositive())),
+                'selfVoid' => $user->can('transactions.void'),
+                'selfRefund' => $user->can('refunds.process'),
                 'print' => $transaction->first_printed_at === null || $user->can('transactions.reprint'),
                 'pay' => $transaction->status !== Transaction::VOIDED && Money::of((string) $transaction->balance)->isPositive()
                     && $user->can('payments.accept') && $user->canAccessBranch($transaction->branch_id),

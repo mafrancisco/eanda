@@ -53,7 +53,7 @@ class PaymentService
         if (! $money->isPositive()) {
             throw ValidationException::withMessages([$field => __('Enter an amount above zero.')]);
         }
-        $balance = Money::of((string) $transaction->grand_total)->sub((string) $transaction->amount_paid);
+        $balance = $transaction->owing();
         if ($money->compare($balance) > 0) {
             throw ValidationException::withMessages([$field => __('That is more than the :balance still owed.', ['balance' => (string) $balance])]);
         }
@@ -101,11 +101,8 @@ class PaymentService
             $this->drawers->write($drawer, 'sale', 'in', $money, $actor, null, ['payment_id' => $payment->id]);
         }
 
-        $paid = Money::of((string) $transaction->amount_paid)->add($money);
-        $transaction->forceFill([
-            'amount_paid' => (string) $paid,
-            'balance' => (string) Money::of((string) $transaction->grand_total)->sub($paid),
-        ])->save();
+        $transaction->forceFill(['amount_paid' => (string) Money::of((string) $transaction->amount_paid)->add($money)]);
+        $transaction->forceFill(['balance' => (string) $transaction->owing()])->save();
 
         $this->audit->record('payment.posted', $payment, [], [
             'payment_number' => $payment->payment_number, 'transaction' => $transaction->transaction_number,

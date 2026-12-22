@@ -6,6 +6,7 @@ import DataTable from '@/components/app/DataTable.vue';
 import FormField from '@/components/app/FormField.vue';
 import NativeSelect from '@/components/app/NativeSelect.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
+import ReversalForms from '@/components/transactions/ReversalForms.vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -53,6 +54,7 @@ const props = defineProps<{
             discount_amount: string;
             tax_amount: string;
             line_total: string;
+            returnable: number;
         }[];
         payments: {
             id: number;
@@ -64,6 +66,18 @@ const props = defineProps<{
             reference_no: string | null;
             status: string;
             by: string;
+            at: string;
+        }[];
+        returned_total: string;
+        overpaid: string;
+        refunds: {
+            id: number;
+            refund_number: string;
+            method: string;
+            amount: string;
+            reason: string;
+            authorized_by: string;
+            is_void: boolean;
             at: string;
         }[];
         void: {
@@ -80,7 +94,15 @@ const props = defineProps<{
         requires_reference: boolean;
     }[];
     drawerOpen: boolean;
-    can: { pos: boolean; pay: boolean; print: boolean };
+    can: {
+        pos: boolean;
+        pay: boolean;
+        print: boolean;
+        void: boolean;
+        refund: boolean;
+        selfVoid: boolean;
+        selfRefund: boolean;
+    };
 }>();
 
 defineOptions({
@@ -317,6 +339,41 @@ const columns = [
                 </div>
             </CardContent>
         </Card>
+
+        <Card v-if="transaction.refunds.length">
+            <CardHeader
+                ><CardTitle class="text-base">Refunds</CardTitle></CardHeader
+            >
+            <CardContent class="divide-y text-sm">
+                <div
+                    v-for="r in transaction.refunds"
+                    :key="r.id"
+                    class="flex flex-wrap justify-between gap-2 py-2"
+                >
+                    <span
+                        ><span class="font-medium">{{
+                            formatMoney(r.amount)
+                        }}</span>
+                        · {{ r.method }} · {{ r.reason }}</span
+                    >
+                    <span class="text-muted-foreground"
+                        >{{ r.refund_number }} · approved by
+                        {{ r.authorized_by }} · {{ formatDateTime(r.at) }}</span
+                    >
+                </div>
+            </CardContent>
+        </Card>
+
+        <ReversalForms
+            :transaction-id="transaction.id"
+            :items="transaction.items"
+            :overpaid="transaction.overpaid"
+            :can-void="can.void"
+            :can-refund="can.refund"
+            :self-void="can.selfVoid"
+            :self-refund="can.selfRefund"
+            :drawer-open="drawerOpen"
+        />
 
         <Card v-if="can.pay">
             <CardHeader

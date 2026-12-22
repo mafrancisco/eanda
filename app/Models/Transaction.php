@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToBranch;
 use App\Models\Concerns\BelongsToOrganization;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -23,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property string $grand_total
  * @property string $amount_paid
  * @property string $refunded_total
+ * @property string $returned_total
  * @property string $balance
  * @property string $total_cost
  * @property int $reprint_count
@@ -50,9 +52,33 @@ class Transaction extends Model
         return [
             'transacted_at' => 'datetime',
             'subtotal' => 'decimal:2', 'discount_total' => 'decimal:2', 'tax_total' => 'decimal:2', 'grand_total' => 'decimal:2',
-            'amount_paid' => 'decimal:2', 'refunded_total' => 'decimal:2', 'balance' => 'decimal:2', 'total_cost' => 'decimal:2',
+            'amount_paid' => 'decimal:2', 'refunded_total' => 'decimal:2', 'returned_total' => 'decimal:2', 'balance' => 'decimal:2', 'total_cost' => 'decimal:2',
             'customer_snapshot' => 'array', 'branch_snapshot' => 'array', 'business_snapshot' => 'array',
         ];
+    }
+
+    /**
+     * What the customer still owes: the total, less goods they gave back, less the money kept
+     * (paid minus refunded). Never below zero.
+     */
+    public function owing(): Money
+    {
+        $owed = Money::of((string) $this->grand_total)->sub((string) $this->returned_total);
+        $kept = Money::of((string) $this->amount_paid)->sub((string) $this->refunded_total);
+        $left = $owed->sub($kept);
+
+        return $left->isPositive() ? $left : Money::zero();
+    }
+
+    /** Money held beyond what is owed, which can be handed back. */
+    public function overpaid(): Money
+    {
+        $owed = Money::of((string) $this->grand_total)->sub((string) $this->returned_total);
+        $owed = $owed->isPositive() ? $owed : Money::zero();
+        $kept = Money::of((string) $this->amount_paid)->sub((string) $this->refunded_total);
+        $extra = $kept->sub($owed);
+
+        return $extra->isPositive() ? $extra : Money::zero();
     }
 
     /** @return HasMany<TransactionItem, $this> */

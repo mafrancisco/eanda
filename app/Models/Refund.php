@@ -47,6 +47,12 @@ class Refund extends Model
         return $this->belongsTo(PaymentMethod::class, 'payment_method_id');
     }
 
+    /** @return BelongsTo<User, $this> */
+    public function authorizer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'authorized_by');
+    }
+
     /** @return HasMany<RefundItem, $this> */
     public function items(): HasMany
     {

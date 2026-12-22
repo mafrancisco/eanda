@@ -135,6 +135,7 @@ class TransactionService
             'grand_total' => $totals['grand_total'],
             'amount_paid' => '0.00',
             'refunded_total' => '0.00',
+            'returned_total' => '0.00',
             'balance' => $totals['grand_total'],
             'total_cost' => '0.00',
             'discount_reason' => filled($cart['reason'] ?? null) ? trim((string) $cart['reason']) : null,
