@@ -1,5 +1,6 @@
 import {
     Boxes,
+    ChartColumn,
     HandCoins,
     Receipt,
     Wallet,
@@ -35,6 +36,7 @@ import { index as balancesIndex } from '@/routes/balances';
 import { index as drawersIndex } from '@/routes/cash-drawers';
 import { index as expensesIndex } from '@/routes/expenses';
 import { index as posIndex } from '@/routes/pos';
+import { index as reportsIndex } from '@/routes/reports';
 import { index as transactionsIndex } from '@/routes/transactions';
 import { index as purchaseOrdersIndex } from '@/routes/purchasing/orders';
 import { index as suppliersIndex } from '@/routes/suppliers';
@@ -60,7 +62,20 @@ import type { NavGroup } from '@/types';
 export const navigation: NavGroup[] = [
     {
         title: 'Overview',
-        items: [{ title: 'Dashboard', href: dashboard(), icon: LayoutGrid }],
+        items: [
+            { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
+            {
+                title: 'Reports',
+                href: reportsIndex(),
+                activePrefix: '/reports',
+                icon: ChartColumn,
+                permission: [
+                    'reports.financial',
+                    'reports.repairs',
+                    'reports.inventory',
+                ],
+            },
+        ],
     },
     {
         title: 'Operations',

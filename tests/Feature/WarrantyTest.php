@@ -44,7 +44,7 @@ it('creates a warranty when a job is released, using the default period and text
 it('uses the warranty texts from settings', function () {
     $this->actingAs($this->s->owner)->post(route('admin.settings.update', 'operations'), [
         'operating_hours' => app(SettingsService::class)->get($this->s->organization, 'operations.operating_hours'),
-        'default_warranty_days' => 45, 'warranty_coverage' => 'Parts and labor', 'warranty_conditions' => 'No water damage',
+        'default_warranty_days' => 45, 'warranty_reminder_days' => 7, 'warranty_coverage' => 'Parts and labor', 'warranty_conditions' => 'No water damage',
     ])->assertSessionHasNoErrors();
     $job = ($this->ready)(['warranty_days' => 45]);
 

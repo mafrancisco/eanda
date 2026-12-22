@@ -89,18 +89,18 @@ Legend: `[ ]` open, `[x]` done. Requirement IDs refer to `requirements.md`. Each
 
 ## Phase 5: Central administration (R12, R13, R14)
 
-- [ ] 5.1 Reporting infrastructure: filter object, query classes, branch narrowing
-- [ ] 5.2 Central dashboard KPIs, charts, filters
-- [ ] 5.3 Branch overview table and branch dashboards
-- [ ] 5.4 Role-specific dashboards (cashier, technician, inventory, manager)
-- [ ] 5.5 Financial reports (10)
-- [ ] 5.6 Repair reports (7)
-- [ ] 5.7 Inventory reports (6 plus fast and slow movers)
-- [ ] 5.8 Print, Excel and PDF export (queued for large sets)
-- [ ] 5.9 Notification center UI, preferences, warranty and reconciliation reminders
-- [ ] 5.10 Full-volume demo seeder (3 months of data via services)
-- [ ] 5.11 Tests: dashboard figures equal report totals, filters, isolation, exports
-- [ ] 5.12 Phase 5 report
+- [x] 5.1 Reporting infrastructure: filter object, query classes, branch narrowing
+- [x] 5.2 Central dashboard KPIs, charts, filters
+- [x] 5.3 Branch overview table and branch dashboards
+- [x] 5.4 Role-specific dashboards (cashier, technician, inventory, manager)
+- [x] 5.5 Financial reports (10)
+- [x] 5.6 Repair reports (7)
+- [x] 5.7 Inventory reports (6 plus fast and slow movers)
+- [x] 5.8 Print, Excel and PDF export (queued for large sets)
+- [x] 5.9 Notification center UI, preferences, warranty and reconciliation reminders
+- [x] 5.10 Full-volume demo seeder (3 months of data via services)
+- [x] 5.11 Tests: dashboard figures equal report totals, filters, isolation, exports
+- [x] 5.12 Phase 5 report
 
 ## Phase 6: Quality assurance
 

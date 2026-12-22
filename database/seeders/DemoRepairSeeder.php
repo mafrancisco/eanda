@@ -22,6 +22,7 @@ use App\Services\WarrantyService;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Database\Seeders\Concerns\ControlsClock;
+use Database\Seeders\Concerns\DemoTimeline;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Auth;
 
@@ -123,19 +124,30 @@ class DemoRepairSeeder extends Seeder
 
     public function run(): void
     {
-        $ownsClock = ! Carbon::hasTestNow();
-        $this->base = $ownsClock
-            ? now()->subDays(self::DAYS)->startOfDay()
-            : now()->addDays(2)->startOfDay();
+        // Inside the full demo the steps join the shared timeline, so they interleave with the sales and stock work.
+        $timeline = app()->bound(DemoTimeline::class) ? app(DemoTimeline::class) : null;
+        $ownsClock = $timeline === null && ! Carbon::hasTestNow();
+        $this->base = match (true) {
+            $timeline !== null => Carbon::instance($timeline->now)->subDays(self::DAYS)->startOfDay(),
+            $ownsClock => now()->subDays(self::DAYS)->startOfDay(),
+            default => now()->addDays(2)->startOfDay(),
+        };
         $this->end = $this->base->copy()->addDays(self::DAYS - 1)->addHours(12);
         fake()->seed(2026);
 
         $this->loadStaff();
-        $this->setClock($this->base->copy()->setTime(8, 0));
-        $this->createCustomers();
+        $this->at($this->base->copy()->setTime(8, 0), fn () => $this->createCustomers());
 
         foreach (self::JOBS as $index => $spec) {
             $this->plan($index, $spec);
+        }
+
+        if ($timeline !== null) {
+            foreach ($this->events as $event) {
+                $timeline->at($event['at'], $event['run']);
+            }
+
+            return;
         }
 
         usort($this->events, fn (array $a, array $b) => [$a['at']->getTimestamp(), $a['seq']] <=> [$b['at']->getTimestamp(), $b['seq']]);

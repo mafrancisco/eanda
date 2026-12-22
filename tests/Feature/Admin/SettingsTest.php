@@ -68,7 +68,7 @@ it('saves receipt, tax and warranty settings and audits changes', function () {
     ])->assertSessionHasNoErrors();
     $this->post(route('admin.settings.update', 'sales'), [
         'tax_label' => 'VAT', 'tax_rate' => '12.00', 'prices_tax_inclusive' => true,
-        'cashier_max_discount_percent' => '5', 'allow_walk_in_partial_payment' => false, 'drawer_variance_tolerance' => '20.00', 'cashier_expense_limit' => '500.00', 'drawer_unreconciled_hours' => 24,
+        'cashier_max_discount_percent' => '5', 'allow_walk_in_partial_payment' => false, 'drawer_variance_tolerance' => '20.00', 'cashier_expense_limit' => '500.00', 'drawer_unreconciled_hours' => 24, 'active_customer_days' => 90,
     ])->assertSessionHasNoErrors();
 
     $settings = app(SettingsService::class);
@@ -78,7 +78,7 @@ it('saves receipt, tax and warranty settings and audits changes', function () {
 
     $this->post(route('admin.settings.update', 'sales'), [
         'tax_label' => 'VAT', 'tax_rate' => '150', 'prices_tax_inclusive' => true,
-        'cashier_max_discount_percent' => '5', 'allow_walk_in_partial_payment' => false, 'drawer_variance_tolerance' => '20.00', 'cashier_expense_limit' => '500.00', 'drawer_unreconciled_hours' => 24,
+        'cashier_max_discount_percent' => '5', 'allow_walk_in_partial_payment' => false, 'drawer_variance_tolerance' => '20.00', 'cashier_expense_limit' => '500.00', 'drawer_unreconciled_hours' => 24, 'active_customer_days' => 90,
     ])->assertSessionHasErrors('tax_rate');
 });
 

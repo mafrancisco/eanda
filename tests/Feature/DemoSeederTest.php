@@ -10,6 +10,8 @@ use App\Models\RepairStatusHistory;
 use App\Models\RepairWarranty;
 use App\Models\Service;
 use App\Models\ServicePackage;
+use App\Models\User;
+use App\Services\BranchContext;
 use App\Services\WarrantyService;
 use Carbon\Carbon;
 use Database\Seeders\DatabaseSeeder;
@@ -29,7 +31,7 @@ it('seeds a complete, consistent demo shop through the real actions', function (
         ->and(Product::withoutGlobalScopes()->count())->toBe(24)
         ->and(Service::withoutGlobalScopes()->count())->toBe(12)
         ->and(ServicePackage::withoutGlobalScopes()->count())->toBe(2)
-        ->and(Customer::withoutGlobalScopes()->count())->toBe(24);
+        ->and(Customer::withoutGlobalScopes()->count())->toBe(40);
 
     $jobs = RepairJob::withoutGlobalScopes()->with('customer')->get();
     $byStatus = $jobs->groupBy('status_code')->map->count();
@@ -90,4 +92,53 @@ it('seeds a complete, consistent demo shop through the real actions', function (
 
     // Repeat customers exist.
     expect($jobs->groupBy('customer_id')->filter(fn ($g) => $g->count() >= 2))->not->toBeEmpty();
+
+    // Three months of counter trade, purchasing and cash, all through the services.
+    $sales = DB::table('transactions')->where('type', '!=', 'repair');
+    expect((clone $sales)->count())->toBeGreaterThan(1000)
+        ->and(Carbon::parse((clone $sales)->min('transacted_at'))->lessThan(now()->subDays(85)))->toBeTrue()
+        ->and((clone $sales)->where('status', 'voided')->count())->toBeGreaterThan(10)
+        ->and(DB::table('refunds')->count())->toBeGreaterThan(10)
+        ->and(DB::table('expenses')->pluck('expense_category_id')->unique()->count())->toBeGreaterThanOrEqual(4)
+        ->and(DB::table('inventory_transfers')->where('status', 'received')->count())->toBeGreaterThan(5)
+        ->and(DB::table('supplier_payments')->count())->toBeGreaterThan(20);
+
+    // Payments add up on every sale, and some customers still owe.
+    $mismatched = DB::table('transactions as t')
+        ->leftJoinSub(DB::table('payments')->where('status', 'posted')->groupBy('transaction_id')->selectRaw('transaction_id, SUM(amount) AS paid'), 'p', 'p.transaction_id', '=', 't.id')
+        ->where('t.status', '!=', 'voided')->whereRaw('COALESCE(p.paid, 0) <> t.amount_paid')->count();
+    expect($mismatched)->toBe(0)
+        ->and((clone $sales)->where('status', 'completed')->whereColumn('amount_paid', '<', 'grand_total')->count())->toBeGreaterThan(0);
+
+    // Purchasing shows every stage: paid, still owed, and on order.
+    $orders = DB::table('purchase_orders')->get();
+    expect($orders->where('payment_status', 'paid')->count())->toBeGreaterThan(20)
+        ->and($orders->where('status', 'received')->where('payment_status', 'unpaid')->count())->toBeGreaterThan(0)
+        ->and($orders->where('status', 'ordered')->count())->toBeGreaterThan(0);
+
+    // Every drawer before today is closed and reviewed, except the latest ones before the morning review. Stock never went below zero.
+    expect(DB::table('cash_drawers')->where('status', 'closed')->count())->toBeBetween(1, 3)
+        ->and(DB::table('cash_drawers')->where('status', 'open')->where('opened_at', '<', now()->startOfDay()->subHours(8))->count())->toBe(0)
+        ->and(DB::table('inventory_stocks')->where('quantity_on_hand', '<', 0)->count())->toBe(0)
+        ->and(DB::table('inventory_stocks')->where('quantity_on_hand', 0)->count())->toBeGreaterThan(0);
+    $this->artisan('inventory:reconcile')->assertSuccessful();
+
+    // Phase 5 exit criterion: on the seeded shop, every dashboard card equals the report it links to.
+    $owner = User::query()->where('username', 'owner')->firstOrFail();
+    $today = now('Asia/Manila')->toDateString();
+    $range = ['from' => now('Asia/Manila')->subDays(60)->toDateString(), 'to' => $today];
+    $month = ['from' => now('Asia/Manila')->startOfMonth()->toDateString(), 'to' => $today];
+    $this->withSession([BranchContext::SESSION_KEY => 'all'])->actingAs($owner);
+    $props = fn (string $route, array $query) => $this->get(route($route, $query))->assertOk()->viewData('page')['props'];
+    $cards = collect($props('dashboard', $range)['kpis'])->pluck('value', 'key');
+    $report = fn (string $key, array $query = []) => $props('reports.show', [$key, ...($query ?: $range)]);
+
+    expect($cards['sales_month'])->toBe($report('daily-sales', $month)['totals']['sales'])
+        ->and($cards['outstanding'])->toBe($report('outstanding-balances')['totals']['balance'])
+        ->and($cards['inventory_value'])->toBe($report('valuation')['totals']['value'])
+        ->and($cards['low_stock'])->toBe($report('low-stock')['rows']['total'])
+        ->and($cards['pending_repairs'])->toBe($report('repairs-pending')['rows']['total'])
+        ->and($cards['completed_repairs'])->toBe($report('repairs-completed')['rows']['total'])
+        ->and(bccomp((string) $cards['sales_month'], '0', 2))->toBe(1)
+        ->and(bccomp((string) $cards['outstanding'], '0', 2))->toBe(1);
 });

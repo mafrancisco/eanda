@@ -81,6 +81,7 @@ const form = useForm<Record<string, any>>(
           ? {
                 operating_hours: cloneJson(v.operating_hours) as OperatingHours,
                 default_warranty_days: v.default_warranty_days,
+                warranty_reminder_days: v.warranty_reminder_days ?? 7,
                 warranty_coverage: v.warranty_coverage ?? '',
                 warranty_conditions: v.warranty_conditions ?? '',
             }
@@ -572,6 +573,21 @@ function submit(): void {
                                 step="1"
                             />
                         </FormField>
+                        <FormField
+                            label="Active customer window (days)"
+                            for="active_customer_days"
+                            :error="form.errors.active_customer_days"
+                            hint="The dashboard counts a customer as active when they had a transaction in this many days."
+                            required
+                        >
+                            <Input
+                                id="active_customer_days"
+                                v-model="form.active_customer_days"
+                                type="number"
+                                min="1"
+                                step="1"
+                            />
+                        </FormField>
                     </CardContent>
 
                     <CardContent
@@ -609,6 +625,22 @@ function submit(): void {
                                 type="number"
                                 min="0"
                                 max="3650"
+                                class="w-40"
+                            />
+                        </FormField>
+                        <FormField
+                            label="Warranty reminder (days before it ends)"
+                            for="warranty_reminder_days"
+                            :error="form.errors.warranty_reminder_days"
+                            hint="Front-desk staff get one reminder per warranty. Use 0 to turn it off."
+                            required
+                        >
+                            <Input
+                                id="warranty_reminder_days"
+                                v-model="form.warranty_reminder_days"
+                                type="number"
+                                min="0"
+                                max="365"
                                 class="w-40"
                             />
                         </FormField>

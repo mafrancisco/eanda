@@ -11,6 +11,6 @@ use App\Models\RepairJob;
  */
 interface CustomerNotifier
 {
-    /** @param  'received'|'ready_for_pickup'|'status_changed'  $event */
+    /** @param  'received'|'ready_for_pickup'|'status_changed'|'warranty_expiring'  $event */
     public function notify(RepairJob $job, string $event): void;
 }

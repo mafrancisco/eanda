@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string $coverage
  * @property string|null $conditions
  * @property string|null $voided_reason
+ * @property Carbon|null $reminder_sent_at
  */
 class RepairWarranty extends Model
 {
@@ -30,7 +31,7 @@ class RepairWarranty extends Model
 
     protected function casts(): array
     {
-        return ['start_date' => 'date', 'end_date' => 'date'];
+        return ['start_date' => 'date', 'end_date' => 'date', 'reminder_sent_at' => 'datetime'];
     }
 
     /** @return BelongsTo<RepairJob, $this> */

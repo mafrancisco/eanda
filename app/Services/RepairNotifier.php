@@ -6,6 +6,7 @@ use App\Contracts\CustomerNotifier;
 use App\Enums\NotificationType;
 use App\Enums\RepairStatus;
 use App\Models\RepairJob;
+use App\Models\RepairWarranty;
 use App\Models\User;
 use App\Notifications\RepairNotification;
 use Illuminate\Support\Collection;
@@ -67,6 +68,24 @@ class RepairNotifier
 
             $this->send($people, $actor, $job, NotificationType::RepairStatusChanged, $this->statusTitle($job, $from, $to), __('Changed by :name', ['name' => $actor->name]));
             $this->customers->notify($job, 'status_changed');
+        });
+    }
+
+    /** Front-desk staff of the branch hear that a warranty ends soon, so they can call the customer. */
+    public function warrantyExpiring(RepairWarranty $warranty): void
+    {
+        $this->safely(function () use ($warranty) {
+            $job = $warranty->repairJob;
+            $recipients = User::query()->where('organization_id', $job->organization_id)->where('is_active', true)->permission('repairs.create')->get()
+                ->filter(fn (User $u) => $u->canAccessBranch($job->branch_id));
+
+            $title = __('Warranty for :number ends :date', ['number' => $job->tracking_number, 'date' => $warranty->end_date->format('M j')]);
+            foreach ($recipients as $recipient) {
+                if ($this->preferences->enabled($recipient, NotificationType::WarrantyExpiring, $job->branch_id)) {
+                    $recipient->notify(new RepairNotification(NotificationType::WarrantyExpiring, $job->id, $job->branch_id, $job->tracking_number, $title, $this->summary($job)));
+                }
+            }
+            $this->customers->notify($job, 'warranty_expiring');
         });
     }
 

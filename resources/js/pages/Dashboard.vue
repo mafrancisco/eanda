@@ -1,39 +1,40 @@
 <script setup lang="ts">
-import { Head, Link, usePage } from '@inertiajs/vue3';
-import { Building2, UserCheck, UserX } from '@lucide/vue';
-import { computed } from 'vue';
-import EmptyState from '@/components/app/EmptyState.vue';
+import { Head, usePage } from '@inertiajs/vue3';
+import { computed, useAttrs } from 'vue';
 import PageHeader from '@/components/app/PageHeader.vue';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { usePermissions } from '@/composables/usePermissions';
-import { formatDateTime } from '@/lib/format';
+import OverviewDashboard from '@/components/dashboard/OverviewDashboard.vue';
+import RoleDashboards from '@/components/dashboard/RoleDashboards.vue';
 import { dashboard } from '@/routes';
-import { index as branchesIndex } from '@/routes/admin/branches';
-import type { BranchOption } from '@/types';
 
+// The server picks the view. The rest of the props belong to that view's component and are passed straight through.
 defineOptions({
+    inheritAttrs: false,
     layout: { breadcrumbs: [{ title: 'Dashboard', href: dashboard() }] },
 });
 
 const props = defineProps<{
-    role: string | null;
-    currentBranch: BranchOption | null;
-    stats: {
-        active_branches: number;
-        active_staff: number;
-        inactive_staff: number;
-    } | null;
-    branches: (BranchOption & {
-        manager: string | null;
-        active_staff_count: number;
-    })[];
-    lastLoginAt: string | null;
+    view: 'overview' | 'cashier' | 'technician' | 'inventory' | 'basic';
+    role?: string | null;
+    branch?: { id: number; code: string; name: string } | null;
 }>();
 
+const attrs = useAttrs();
+// The overview's own props arrive as attributes. Its component checks their shape.
+const overviewProps = computed(
+    () => attrs as unknown as InstanceType<typeof OverviewDashboard>['$props'],
+);
+
 const page = usePage();
-const { can } = usePermissions();
 const firstName = computed(() => page.props.auth.user.name.split(' ')[0] ?? '');
-const scope = computed(() => props.currentBranch?.name ?? 'All branches');
+const greeting = computed(() => {
+    const h = new Date().getHours();
+    return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+});
+const subtitle = computed(() =>
+    props.view === 'overview'
+        ? 'How the business is doing. Every figure comes from the records and opens the report behind it.'
+        : `${props.role ?? 'Staff'}${props.branch ? ` · ${props.branch.name}` : ''}`,
+);
 </script>
 
 <template>
@@ -41,92 +42,14 @@ const scope = computed(() => props.currentBranch?.name ?? 'All branches');
 
     <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
         <PageHeader
-            :title="`Welcome, ${firstName}`"
-            :description="`${role ?? 'No role'} · ${scope} · Signed in ${formatDateTime(lastLoginAt)}`"
+            :title="`${greeting}, ${firstName}`"
+            :description="subtitle"
         />
-
-        <div v-if="stats" class="grid gap-4 sm:grid-cols-3">
-            <Card>
-                <CardHeader
-                    class="flex flex-row items-center justify-between pb-2"
-                >
-                    <CardTitle class="text-sm font-medium text-muted-foreground"
-                        >Active branches</CardTitle
-                    >
-                    <Building2 class="size-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent class="text-3xl font-semibold">{{
-                    stats.active_branches
-                }}</CardContent>
-            </Card>
-            <Card>
-                <CardHeader
-                    class="flex flex-row items-center justify-between pb-2"
-                >
-                    <CardTitle class="text-sm font-medium text-muted-foreground"
-                        >Active staff ({{ scope }})</CardTitle
-                    >
-                    <UserCheck class="size-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent class="text-3xl font-semibold">{{
-                    stats.active_staff
-                }}</CardContent>
-            </Card>
-            <Card>
-                <CardHeader
-                    class="flex flex-row items-center justify-between pb-2"
-                >
-                    <CardTitle class="text-sm font-medium text-muted-foreground"
-                        >Inactive accounts</CardTitle
-                    >
-                    <UserX class="size-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent class="text-3xl font-semibold">{{
-                    stats.inactive_staff
-                }}</CardContent>
-            </Card>
-        </div>
-
-        <Card>
-            <CardHeader class="flex flex-row items-center justify-between">
-                <CardTitle class="text-base">Your branches</CardTitle>
-                <Link
-                    v-if="can('branches.view')"
-                    :href="branchesIndex()"
-                    class="text-sm text-primary hover:underline"
-                    >Manage branches</Link
-                >
-            </CardHeader>
-            <CardContent class="p-0">
-                <ul v-if="branches.length" class="divide-y">
-                    <li
-                        v-for="branch in branches"
-                        :key="branch.id"
-                        class="flex items-center justify-between gap-4 px-6 py-3"
-                    >
-                        <div>
-                            <p class="font-medium">
-                                {{ branch.name }}
-                                <span
-                                    class="ml-1 text-xs text-muted-foreground"
-                                    >{{ branch.code }}</span
-                                >
-                            </p>
-                            <p class="text-sm text-muted-foreground">
-                                Manager: {{ branch.manager ?? 'Not assigned' }}
-                            </p>
-                        </div>
-                        <span class="text-sm text-muted-foreground"
-                            >{{ branch.active_staff_count }} active staff</span
-                        >
-                    </li>
-                </ul>
-                <EmptyState
-                    v-else
-                    title="No active branches"
-                    description="You are not assigned to an active branch."
-                />
-            </CardContent>
-        </Card>
+        <OverviewDashboard
+            v-if="view === 'overview'"
+            v-bind="overviewProps"
+            :branch="branch ?? null"
+        />
+        <RoleDashboards v-else v-bind="$attrs" :view="view" />
     </div>
 </template>

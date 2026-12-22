@@ -140,6 +140,8 @@ class WarrantyService
         DB::transaction(function () use ($actor, $warranty, $days, $reason): void {
             $previous = $warranty->end_date->toDateString();
             $warranty->end_date = $warranty->end_date->copy()->addDays($days);
+            // The new end date earns its own reminder.
+            $warranty->reminder_sent_at = null;
             $warranty->saveQuietly();
             $this->audit->record(
                 'warranty.extended', $warranty,

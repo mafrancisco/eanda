@@ -17,7 +17,7 @@ final class NotificationItem
             'kind' => $data['kind'] ?? null,
             'title' => $data['title'] ?? '',
             'body' => $data['body'] ?? '',
-            'url' => self::url($data),
+            'url' => isset($data['export_path']) ? route('reports.downloads.show', $notification->id, false) : self::url($data),
             'read' => $notification->read_at !== null,
             'at' => $notification->created_at?->toIso8601String(),
         ];

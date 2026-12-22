@@ -57,6 +57,7 @@ class SettingsRequest extends FormRequest
                 'drawer_variance_tolerance' => ['required', 'numeric', 'min:0', 'max:999999.99', 'decimal:0,2'],
                 'cashier_expense_limit' => ['required', 'numeric', 'min:0', 'max:999999999.99', 'decimal:0,2'],
                 'drawer_unreconciled_hours' => ['required', 'integer', 'min:1', 'max:720'],
+                'active_customer_days' => ['required', 'integer', 'min:1', 'max:3650'],
             ],
             'purchasing' => [
                 'approval_threshold' => ['required', 'numeric', 'min:0', 'max:999999999.99', 'decimal:0,2'],
@@ -64,6 +65,7 @@ class SettingsRequest extends FormRequest
             'operations' => [
                 ...$this->operatingHoursRules('operating_hours', required: true),
                 'default_warranty_days' => ['required', 'integer', 'min:0', 'max:3650'],
+                'warranty_reminder_days' => ['required', 'integer', 'min:0', 'max:365'],
                 'warranty_coverage' => ['nullable', 'string', 'max:1000'],
                 'warranty_conditions' => ['nullable', 'string', 'max:1000'],
             ],

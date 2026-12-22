@@ -2,50 +2,89 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\RepairStatus;
 use App\Models\Branch;
+use App\Models\PaymentMethod;
 use App\Models\User;
+use App\Reports\DashboardData;
+use App\Reports\ReportDocument;
+use App\Reports\ReportFilters;
 use App\Services\BranchContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Phase 2 dashboard: staff and branch figures from the database.
- * Sales, repair and inventory widgets are added with their modules (Phase 5).
+ * The landing page. Owners see the central dashboard, managers their branch dashboard, and everyone
+ * else the view that fits their work: the till for cashiers, the job queue for technicians, stock
+ * alerts for inventory staff. Every figure comes from DashboardData, which uses the report code.
  */
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request, BranchContext $context): Response
+    public function __construct(private readonly DashboardData $data, private readonly BranchContext $context) {}
+
+    public function __invoke(Request $request): Response
     {
         $user = $request->user();
-        $current = $context->current($user);
-        $branchIds = $current ? [$current->id] : $user->accessibleBranchIds();
 
-        $stats = null;
-        if ($user->can('users.view') || $user->can('branches.view')) {
-            $stats = [
-                'active_branches' => Branch::query()->accessibleBy($user)->active()->count(),
-                'active_staff' => User::query()->where('is_active', true)
-                    ->whereHas('branches', fn ($q) => $q->whereIn('branches.id', $branchIds))->count(),
-                'inactive_staff' => User::query()->where('is_active', false)
-                    ->whereHas('branches', fn ($q) => $q->whereIn('branches.id', $branchIds))->count(),
-            ];
+        if ($user->can('dashboard.central') || $user->can('dashboard.branch')) {
+            return $this->overview($request, $user, null);
         }
 
-        $branches = Branch::query()->whereIn('id', $branchIds)->active()->with('manager:id,name')
-            ->withCount(['users as active_staff_count' => fn ($q) => $q->where('users.is_active', true)])
-            ->orderBy('name')->get()
-            ->map(fn (Branch $b) => [
-                'id' => $b->id, 'code' => $b->code, 'name' => $b->name,
-                'manager' => $b->manager?->name, 'active_staff_count' => $b->active_staff_count,
-            ]);
+        $branchId = $this->context->currentId($user) ?? ($user->accessibleBranchIds()[0] ?? null);
+        $base = ['view' => 'role', 'role' => $user->getRoleNames()->first(), 'branch' => $branchId ? Branch::query()->find($branchId)?->only(['id', 'code', 'name']) : null];
+
+        if ($user->can('repairs.work-status') && ! $user->can('pos.use')) {
+            return Inertia::render('Dashboard', [...$base, 'view' => 'technician', 'technician' => $this->data->technician($user)]);
+        }
+        if ($user->can('inventory.receive') && ! $user->can('pos.use') && $branchId !== null) {
+            $f = ReportFilters::for($user->organization, [$branchId], CarbonImmutable::now(), CarbonImmutable::now());
+
+            return Inertia::render('Dashboard', [...$base, 'view' => 'inventory', 'inventory' => $this->data->inventory($user, $f)]);
+        }
+        if ($user->can('pos.use') && $branchId !== null) {
+            return Inertia::render('Dashboard', [...$base, 'view' => 'cashier', 'cashier' => $this->data->cashier($user, $branchId)]);
+        }
+
+        return Inertia::render('Dashboard', [...$base, 'view' => 'basic']);
+    }
+
+    /** The same dashboard scoped to one branch, opened from a row of the branch overview. */
+    public function branch(Request $request, Branch $branch): Response
+    {
+        $user = $request->user();
+        abort_unless(($user->can('dashboard.central') || $user->can('dashboard.branch')) && $user->canAccessBranch($branch), 404);
+
+        return $this->overview($request, $user, $branch->id);
+    }
+
+    private function overview(Request $request, User $user, ?int $branchId): Response
+    {
+        $central = $user->can('dashboard.central') && $branchId === null;
+        $f = ReportFilters::fromRequest($request, $user, forceBranchId: $branchId);
+        $branches = $user->organization->branches()->whereIn('id', $user->accessibleBranchIds())->where('is_active', true)->orderBy('name')->get(['id', 'code', 'name']);
+        $overview = $this->data->branchOverview($f, $user);
 
         return Inertia::render('Dashboard', [
-            'role' => $user->getRoleNames()->first(),
-            'currentBranch' => $current?->only(['id', 'code', 'name']),
-            'stats' => $stats,
-            'branches' => $branches,
-            'lastLoginAt' => $user->last_login_at?->toIso8601String(),
+            'view' => 'overview',
+            'scope' => $central ? 'central' : 'branch',
+            'branch' => $branchId ? $branches->firstWhere('id', $branchId)?->only(['id', 'code', 'name']) : (count($f->branchIds) === 1 ? $branches->firstWhere('id', $f->branchIds[0])?->only(['id', 'code', 'name']) : null),
+            'kpis' => $this->data->kpis($f, $user),
+            'charts' => $this->data->charts($f, $user),
+            'overview' => $overview,
+            'performance' => array_map(fn (array $r) => ['label' => $r['name'], 'sales' => $r['sales'], 'collections' => $r['collections'], 'repairs' => $r['completed_repairs']], $overview),
+            'queue' => $user->can('dashboard.branch') && ! $central ? $this->data->managerQueue($f) : [],
+            'applied' => [...$f->query(), 'from' => $f->from->format('Y-m-d'), 'to' => $f->to->format('Y-m-d')],
+            'options' => [
+                'branches' => $branches->map(fn ($b) => ['value' => $b->id, 'label' => $b->name])->values(),
+                'types' => array_map(fn (string $t) => ['value' => $t, 'label' => ReportDocument::typeLabel($t)], ReportFilters::TYPES),
+                'methods' => PaymentMethod::query()->orderBy('sort_order')->get(['id', 'name'])->map(fn ($m) => ['value' => $m->id, 'label' => $m->name])->values(),
+                'staff' => User::query()->whereHas('branches', fn ($q) => $q->whereIn('branches.id', $user->accessibleBranchIds()))->orderBy('name')->get(['id', 'name'])->map(fn ($u) => ['value' => $u->id, 'label' => $u->name])->values(),
+                'statuses' => array_map(fn (RepairStatus $s) => ['value' => $s->value, 'label' => $s->label()], RepairStatus::cases()),
+            ],
+            'branchLocked' => $branchId !== null,
+            'can' => ['reports' => $user->can('reports.financial'), 'seeCost' => $user->can('products.view-cost')],
         ]);
     }
 }

@@ -48,6 +48,8 @@ class SettingsService
                 'cashier_expense_limit' => '500.00',
                 // Managers are told when a closed drawer has waited this long for review.
                 'drawer_unreconciled_hours' => '24',
+                // A customer counts as active on the dashboard when they had a transaction this many days back.
+                'active_customer_days' => '90',
             ],
             'purchasing' => [
                 // Orders above this total need someone with purchase-orders.approve. Zero means every order does.
@@ -56,6 +58,8 @@ class SettingsService
             'operations' => [
                 'operating_hours' => $hours,
                 'default_warranty_days' => 30,
+                // Front-desk staff hear about a warranty this many days before it ends. Zero turns the reminder off.
+                'warranty_reminder_days' => 7,
                 'warranty_coverage' => 'Repair workmanship and replaced parts for the repair listed on this job.',
                 'warranty_conditions' => 'Void if the device shows physical or liquid damage, or was opened or repaired by anyone else after release.',
             ],

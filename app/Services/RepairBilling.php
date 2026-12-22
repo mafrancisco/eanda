@@ -157,20 +157,21 @@ class RepairBilling
     {
         $sales = $this->settings->group($job->organization_id, 'sales');
 
-        /** @var list<array{description: string, sku: string|null, quantity: int, unit_price: string, unit_cost: string|null, labor: int|null, part: int|null}> $lines */
+        /** @var list<array{description: string, sku: string|null, quantity: int, unit_price: string, unit_cost: string|null, labor: int|null, part: int|null, product_id: int|null, service_id: int|null}> $lines */
         $lines = [];
         foreach (RepairLabor::withoutGlobalScopes()->where('repair_job_id', $job->id)->orderBy('id')->get() as $labor) {
-            $lines[] = ['description' => $labor->description, 'sku' => null, 'quantity' => 1, 'unit_price' => (string) $labor->amount, 'unit_cost' => null, 'labor' => $labor->id, 'part' => null];
+            $lines[] = ['description' => $labor->description, 'sku' => null, 'quantity' => 1, 'unit_price' => (string) $labor->amount, 'unit_cost' => null, 'labor' => $labor->id, 'part' => null, 'product_id' => null, 'service_id' => $labor->service_id];
         }
         foreach (RepairPart::withoutGlobalScopes()->where('repair_job_id', $job->id)->where('status', 'consumed')->with('product:id,sku,name')->orderBy('id')->get() as $part) {
             $lines[] = [
                 'description' => $part->product->name, 'sku' => $part->product->sku, 'quantity' => $part->quantity,
                 'unit_price' => (string) $part->unit_price, 'unit_cost' => (string) $part->unit_cost, 'labor' => null, 'part' => $part->id,
+                'product_id' => $part->product_id, 'service_id' => null,
             ];
         }
         // Until anything is recorded, the customer owes the estimate.
         if ($lines === [] && Money::of((string) $job->estimated_cost)->isPositive()) {
-            $lines[] = ['description' => __('Repair (estimate)'), 'sku' => null, 'quantity' => 1, 'unit_price' => (string) $job->estimated_cost, 'unit_cost' => null, 'labor' => null, 'part' => null];
+            $lines[] = ['description' => __('Repair (estimate)'), 'sku' => null, 'quantity' => 1, 'unit_price' => (string) $job->estimated_cost, 'unit_cost' => null, 'labor' => null, 'part' => null, 'product_id' => null, 'service_id' => null];
         }
 
         $totals = $this->calculator->calculate(
@@ -191,7 +192,10 @@ class RepairBilling
                 'organization_id' => $transaction->organization_id,
                 'branch_id' => $transaction->branch_id,
                 'transaction_id' => $transaction->id,
-                'item_type' => $line['part'] !== null ? 'product' : ($line['labor'] !== null ? 'charge' : 'service'),
+                // Parts and catalog services keep a link to what they were, so reports can count them. Custom labor stays a charge.
+                'item_type' => $line['part'] !== null ? 'product' : ($line['service_id'] !== null ? 'service' : ($line['labor'] !== null ? 'charge' : 'service')),
+                'product_id' => $line['product_id'],
+                'service_id' => $line['service_id'],
                 'description' => $line['description'],
                 'sku_snapshot' => $line['sku'],
                 'quantity' => $line['quantity'],

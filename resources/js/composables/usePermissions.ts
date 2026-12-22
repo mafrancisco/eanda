@@ -8,8 +8,12 @@ export function usePermissions() {
         () => new Set(page.props.auth?.user?.permissions ?? []),
     );
 
-    const can = (permission?: string): boolean =>
-        !permission || permissions.value.has(permission);
+    /** A list means "any of these". */
+    const can = (permission?: string | string[]): boolean =>
+        !permission ||
+        (Array.isArray(permission)
+            ? permission.some((p) => permissions.value.has(p))
+            : permissions.value.has(permission));
 
     return { can };
 }

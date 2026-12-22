@@ -39,6 +39,7 @@ use App\Http\Controllers\RepairController;
 use App\Http\Controllers\RepairPaymentController;
 use App\Http\Controllers\RepairPrintController;
 use App\Http\Controllers\RepairWorkController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\WarrantyController;
 use Illuminate\Support\Facades\Route;
 
@@ -52,6 +53,7 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:6,1')->name('password.change.update');
 
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::get('dashboard/branches/{branch}', [DashboardController::class, 'branch'])->whereNumber('branch')->name('dashboard.branch');
     Route::post('branch/switch', BranchSwitchController::class)->name('branch.switch');
 
     Route::get('customers/duplicates', [CustomerController::class, 'duplicates'])->name('customers.duplicates');
@@ -124,6 +126,14 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [ExpenseController::class, 'store'])->name('store');
         Route::get('{expense}/receipt', [ExpenseController::class, 'receipt'])->whereNumber('expense')->name('receipt');
         Route::post('{expense}/void', [ExpenseController::class, 'void'])->middleware('can:expenses.approve')->whereNumber('expense')->name('void');
+    });
+    Route::prefix('reports')->name('reports.')->group(function () {
+        Route::get('/', [ReportController::class, 'index'])->name('index');
+        Route::get('downloads/{notification}', [ReportController::class, 'download'])->whereUuid('notification')->name('downloads.show');
+        // Each report checks its own permission. An unknown key is a 404.
+        Route::get('{key}', [ReportController::class, 'show'])->where('key', '[a-z-]+')->name('show');
+        Route::get('{key}/print', [ReportController::class, 'print'])->where('key', '[a-z-]+')->name('print');
+        Route::get('{key}/export/{format}', [ReportController::class, 'export'])->where('key', '[a-z-]+')->whereIn('format', ['xlsx', 'pdf'])->name('export');
     });
     Route::get('balances', [TransactionController::class, 'balances'])->middleware('can:transactions.view')->name('balances.index');
     Route::middleware('can:transactions.view')->prefix('transactions')->name('transactions.')->group(function () {
