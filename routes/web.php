@@ -26,6 +26,7 @@ use App\Http\Controllers\Inventory\TransferController;
 use App\Http\Controllers\Inventory\ValuationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Pos\CashDrawerController;
+use App\Http\Controllers\Pos\ExpenseController;
 use App\Http\Controllers\Pos\PaymentController;
 use App\Http\Controllers\Pos\PosController;
 use App\Http\Controllers\Pos\TransactionController;
@@ -106,6 +107,20 @@ Route::middleware('auth')->group(function () {
         Route::post('checkout', [PosController::class, 'checkout'])->name('checkout');
     });
     Route::post('cash-drawer/open', [CashDrawerController::class, 'open'])->middleware('can:cash-drawer.open-close')->name('cash-drawer.open');
+    Route::middleware('can:cash-drawer.open-close')->prefix('cash-drawers')->name('cash-drawers.')->group(function () {
+        Route::get('/', [CashDrawerController::class, 'index'])->name('index');
+        Route::get('{drawer}', [CashDrawerController::class, 'show'])->whereNumber('drawer')->name('show');
+        Route::post('{drawer}/movements', [CashDrawerController::class, 'movement'])->whereNumber('drawer')->name('movements.store');
+        Route::post('{drawer}/close', [CashDrawerController::class, 'close'])->whereNumber('drawer')->name('close');
+        Route::post('{drawer}/reconcile', [CashDrawerController::class, 'reconcile'])->middleware('can:cash-drawer.reconcile')->whereNumber('drawer')->name('reconcile');
+    });
+    Route::middleware('can:expenses.record')->prefix('expenses')->name('expenses.')->group(function () {
+        Route::get('/', [ExpenseController::class, 'index'])->name('index');
+        Route::post('/', [ExpenseController::class, 'store'])->name('store');
+        Route::get('{expense}/receipt', [ExpenseController::class, 'receipt'])->whereNumber('expense')->name('receipt');
+        Route::post('{expense}/void', [ExpenseController::class, 'void'])->middleware('can:expenses.approve')->whereNumber('expense')->name('void');
+    });
+    Route::get('balances', [TransactionController::class, 'balances'])->middleware('can:transactions.view')->name('balances.index');
     Route::middleware('can:transactions.view')->prefix('transactions')->name('transactions.')->group(function () {
         Route::get('/', [TransactionController::class, 'index'])->name('index');
         Route::get('{transaction}', [TransactionController::class, 'show'])->whereNumber('transaction')->name('show');

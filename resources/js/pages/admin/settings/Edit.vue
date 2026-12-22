@@ -480,6 +480,36 @@ function submit(): void {
                                 step="0.01"
                             />
                         </FormField>
+                        <FormField
+                            label="Cashier expense limit"
+                            for="cashier_expense_limit"
+                            :error="form.errors.cashier_expense_limit"
+                            hint="Larger expenses need someone who can approve expenses."
+                            required
+                        >
+                            <Input
+                                id="cashier_expense_limit"
+                                v-model="form.cashier_expense_limit"
+                                type="number"
+                                min="0"
+                                step="0.01"
+                            />
+                        </FormField>
+                        <FormField
+                            label="Remind about drawers after (hours)"
+                            for="drawer_unreconciled_hours"
+                            :error="form.errors.drawer_unreconciled_hours"
+                            hint="Managers are told when a closed drawer has waited this long to be reconciled."
+                            required
+                        >
+                            <Input
+                                id="drawer_unreconciled_hours"
+                                v-model="form.drawer_unreconciled_hours"
+                                type="number"
+                                min="1"
+                                step="1"
+                            />
+                        </FormField>
                     </CardContent>
 
                     <CardContent

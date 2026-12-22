@@ -44,6 +44,10 @@ class SettingsService
                 'allow_walk_in_partial_payment' => false,
                 // A drawer count this far off (either way) needs a note before it can be closed.
                 'drawer_variance_tolerance' => '20.00',
+                // A cashier may record an expense up to this amount. Larger ones need someone who can approve expenses.
+                'cashier_expense_limit' => '500.00',
+                // Managers are told when a closed drawer has waited this long for review.
+                'drawer_unreconciled_hours' => '24',
             ],
             'purchasing' => [
                 // Orders above this total need someone with purchase-orders.approve. Zero means every order does.

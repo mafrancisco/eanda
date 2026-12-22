@@ -1,6 +1,8 @@
 import {
     Boxes,
+    HandCoins,
     Receipt,
+    Wallet,
     ShoppingCart,
     ArrowLeftRight,
     PackagePlus,
@@ -29,6 +31,9 @@ import { index as branchesIndex } from '@/routes/admin/branches';
 import { index as productsIndex } from '@/routes/catalog/products';
 import { index as servicesIndex } from '@/routes/catalog/services';
 import { index as customersIndex } from '@/routes/customers';
+import { index as balancesIndex } from '@/routes/balances';
+import { index as drawersIndex } from '@/routes/cash-drawers';
+import { index as expensesIndex } from '@/routes/expenses';
 import { index as posIndex } from '@/routes/pos';
 import { index as transactionsIndex } from '@/routes/transactions';
 import { index as purchaseOrdersIndex } from '@/routes/purchasing/orders';
@@ -116,6 +121,27 @@ export const navigation: NavGroup[] = [
                 activePrefix: '/transactions',
                 icon: Receipt,
                 permission: 'transactions.view',
+            },
+            {
+                title: 'Outstanding Balances',
+                href: balancesIndex(),
+                activePrefix: '/balances',
+                icon: HandCoins,
+                permission: 'transactions.view',
+            },
+            {
+                title: 'Cash Drawers',
+                href: drawersIndex(),
+                activePrefix: '/cash-drawers',
+                icon: Banknote,
+                permission: 'cash-drawer.open-close',
+            },
+            {
+                title: 'Expenses',
+                href: expensesIndex(),
+                activePrefix: '/expenses',
+                icon: Wallet,
+                permission: 'expenses.record',
             },
         ],
     },

@@ -52,6 +52,8 @@ class SettingsRequest extends FormRequest
                 'cashier_max_discount_percent' => ['required', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
                 'allow_walk_in_partial_payment' => ['required', 'boolean'],
                 'drawer_variance_tolerance' => ['required', 'numeric', 'min:0', 'max:999999.99', 'decimal:0,2'],
+                'cashier_expense_limit' => ['required', 'numeric', 'min:0', 'max:999999999.99', 'decimal:0,2'],
+                'drawer_unreconciled_hours' => ['required', 'integer', 'min:1', 'max:720'],
             ],
             'purchasing' => [
                 'approval_threshold' => ['required', 'numeric', 'min:0', 'max:999999999.99', 'decimal:0,2'],

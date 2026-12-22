@@ -32,6 +32,7 @@ final class NotificationItem
             isset($data['purchase_order_id']) => route('purchasing.orders.show', $data['purchase_order_id'], false),
             isset($data['count_id']) => route('inventory.counts.show', $data['count_id'], false),
             isset($data['adjustment_id']) => route('inventory.adjustments.show', $data['adjustment_id'], false),
+            isset($data['drawer_id']) => route('cash-drawers.show', $data['drawer_id'], false),
             isset($data['low_stock']) => route('inventory.stocks.index', ['status' => 'reorder'], false),
             default => null,
         };

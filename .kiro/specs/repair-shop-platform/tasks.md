@@ -81,8 +81,8 @@ Legend: `[ ]` open, `[x]` done. Requirement IDs refer to `requirements.md`. Each
 - [x] 4b.5 Repair billing through the linked transaction (down payment, balance, release rule)
 - [x] 4b.6 Receipts and invoices (58, 80, A4), reprint logging, snapshots
 - [x] 4b.7 Void and refund with re-authentication and reversing records
-- [ ] 4b.8 Cash drawer open and close, movements, expenses, reconciliation
-- [ ] 4b.9 Outstanding balances view and later payments
+- [x] 4b.8 Cash drawer open and close, movements, expenses, reconciliation
+- [x] 4b.9 Outstanding balances view and later payments
 - [ ] 4b.10 Hardware check: thermal printing and barcode scanner
 - [ ] 4b.11 Tests: totals, payments, void and refund, drawer, concurrency, isolation, repair release
 - [ ] 4b.12 Phase 4b report

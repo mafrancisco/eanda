@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $expected_cash
  * @property string|null $counted_cash
  * @property string|null $variance
+ * @property Carbon $business_date
  * @property Carbon $opened_at
  * @property Carbon|null $closed_at
  * @property Carbon|null $reconciled_at

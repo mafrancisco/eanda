@@ -77,6 +77,51 @@ class TransactionController extends Controller
         ]);
     }
 
+    /** What customers still owe, oldest first. */
+    public function balances(Request $request): Response
+    {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'older_than' => ['nullable', 'integer', 'min:0', 'max:3650'],
+        ]);
+        $user = $request->user();
+        $branchId = $this->context->currentId($user);
+
+        $owing = $this->visible($user)->where('status', '!=', Transaction::VOIDED)->where('balance', '>', 0)
+            ->when($branchId, fn (Builder $q, int $id) => $q->where('branch_id', $id))
+            ->when($filters['search'] ?? null, fn (Builder $q, string $s) => $q->where(fn (Builder $q) => $q
+                ->where('transaction_number', 'like', "%{$s}%")->orWhereHas('customer', fn (Builder $q) => $q->where('full_name', 'like', "%{$s}%")->orWhere('phone', 'like', "%{$s}%"))))
+            ->when(isset($filters['older_than']), fn (Builder $q) => $q->where('transacted_at', '<=', now()->subDays((int) $filters['older_than'])));
+
+        $total = Money::of((string) (clone $owing)->sum('balance'));
+        $count = (clone $owing)->count();
+
+        $rows = $owing->with(['customer:id,full_name,phone', 'branch:id,code,name'])->orderBy('transacted_at')->orderBy('id')
+            ->paginate(20)->withQueryString()
+            ->through(fn (Transaction $t) => [
+                'id' => $t->id,
+                'transaction_number' => $t->transaction_number,
+                'type' => $t->type,
+                'status' => $t->status,
+                'customer' => $t->customer?->full_name,
+                'phone' => $t->customer?->phone,
+                'branch' => $t->branch->name,
+                'grand_total' => $t->grand_total,
+                'amount_paid' => $t->amount_paid,
+                'balance' => $t->balance,
+                'days' => (int) $t->transacted_at->diffInDays(now()),
+                'at' => $t->transacted_at->toIso8601String(),
+                'repair_job_id' => $t->repair_job_id,
+            ]);
+
+        return Inertia::render('transactions/Balances', [
+            'balances' => $rows,
+            'filters' => $filters,
+            'summary' => ['count' => $count, 'total' => (string) $total],
+            'canPay' => $user->can('payments.accept'),
+        ]);
+    }
+
     public function show(Request $request, Transaction $transaction): Response
     {
         abort_unless($this->visible($request->user())->whereKey($transaction->id)->exists(), 404);
