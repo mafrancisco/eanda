@@ -1,6 +1,6 @@
 # Phase 4b report: point of sale, payments and cash
 
-Status: tasks 4b.1 to 4b.11 complete, and this report is 4b.12. Not deployed. Production at https://eanda.shop still runs Phase 3. Phase 4a is also not deployed.
+Status: tasks 4b.1 to 4b.11 complete, and this report is 4b.12. Deployed to https://eanda.shop on 2026-12-22, together with the rest of Phase 4a and a new sign-in page.
 
 ## Exit criterion
 
@@ -65,8 +65,8 @@ The roadmap asks for this Phase 4 result: "Stock and cash reconcile to ledgers a
 
 - No person has clicked through any Phase 4b screen in a browser: the point of sale, transactions, payments, receipts, void and refund forms, drawers, expenses, balances and the hardware check. Tests and the type check are the only evidence.
 - The receipt printer, the barcode scanner and the receipt layouts have not been tried on real devices. `docs/operations/hardware-check.md` is the procedure.
-- Nothing from 4a or 4b has run on the production server. The sales migration uses a generated column with a unique index and two more append-only triggers. They run on local MySQL 9.6 and the test database. Production is MySQL 8.4. The Phase 3 triggers ran there without trouble.
-- The Phase 4 permissions reach existing roles through a migration (`grant_phase_4_permissions`), which `scripts/deploy.sh` runs. It has been tested, but never against the production database. After the first deploy, log in as each role and check the sidebar.
+- The sales migration (a generated column with a unique index and two more append-only triggers) ran on production MySQL 8.4. After the deploy: both trigger sets exist, the four payment methods and seven expense categories are seeded, and every screen answers when signed in as the super administrator. No sale, payment, drawer or expense has been made on production yet.
+- The Phase 4 permissions reach existing roles through a migration (`grant_phase_4_permissions`), which `scripts/deploy.sh` runs. It ran on production: Owner, Branch Manager and Cashier hold `pos.use`, Inventory Staff and Technician do not. Still log in as each role and check the sidebar.
 
 ## Known limits (planned work, not defects)
 

@@ -25,7 +25,7 @@ Multi-branch cellphone repair shop management system. Workspace: `/Users/mafranc
 
 ## Waiting on the owner
 
-Nothing is blocking. Decide next: nightly database backups on the server (suggested first), then Phase 4a (inventory) or Phase 4b (POS and cash).
+Nothing is blocking. Phase 4a and 4b are built and deployed (2026-12-22). Decide next: a browser walk-through of the new screens with real data, answers to the questions in `docs/reports/phase-4a.md` and `phase-4b.md` (demo data, lost-part path, approval default, payment method editing, manager self-approval, BIR receipts), then Phase 5 (dashboards, reports, exports). Check the Composer crash (exit 139) before Phase 5.
 
 ## Git and GitHub
 
@@ -159,6 +159,9 @@ php artisan audit:verify
 - AWS CLI profiles on this Mac belong to other projects. Details are in `memory.local.md`. Do not touch their resources.
 
 ## Deployment
+
+- **Deployed 2026-12-22 (commit `a282791`, `main`):** Phase 4a and 4b in full, the premium sign-in page and the favicon built from the logo or icon uploaded in Settings (`/brand/icon/{size}`, optional dedicated icon in Settings, Business). Migrations ran cleanly on MySQL 8.4. A named pre-deploy dump is at `~/backups/eanda-pre-phase4-20261222-021324.sql.gz` on the server. Smoke test: every new screen answers 200 as the super administrator; signed-out visitors are redirected; `inventory:reconcile` passes; the scheduler lists `inventory:low-stock` and `cash:unreconciled`. The production demo shop still has no sales, stock or drawers.
+- **How the deploy went (repeat it this way):** run `nohup caffeinate -dimsu -t 7200 &`; pre-deploy dump (`BACKUP_DIR=/home/ubuntu/backups /usr/local/sbin/eanda-backup`, then copy the newest `eanda-db-*.sql.gz` to `eanda-pre-<name>-<time>.sql.gz`); fast-forward `main` to the working branch and push; run `scripts/deploy.sh`; then check services, `schedule:list`, `inventory:reconcile` and a signed-in smoke test of the main pages. In zsh keep SSH options in an array (`SSHO=(-i key -o ...)` and `"${SSHO[@]}"`), not a string.
 
 - **Backups (session 4):** nightly at 19:00 UTC (03:00 Manila) via `/etc/cron.d/eanda-backup`, kept in `/home/ubuntu/backups` on the server. Restore drill passed. **Not off-server yet.** See `docs/operations/backups.md`. Check `last-backup.status` after each deploy.
 

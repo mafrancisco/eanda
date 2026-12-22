@@ -1,6 +1,6 @@
 # Phase 4a report: inventory, suppliers and purchasing
 
-Status: tasks 4a.1 to 4a.12 complete, and this report is 4a.13. Not deployed. Production at https://eanda.shop still runs Phase 3.
+Status: tasks 4a.1 to 4a.12 complete, and this report is 4a.13. Deployed to https://eanda.shop on 2026-12-22 together with Phase 4b. Tasks 4a.1 to 4a.8 had already been deployed in stages before that.
 
 ## Exit criterion
 
@@ -54,7 +54,7 @@ The roadmap asks for the Phase 4 result "Stock and cash reconcile to ledgers aft
 ## Not verified
 
 - No person has clicked through any Phase 4a screen in a browser. Tests and the type check are the only evidence so far. This covers the stock screens, receiving, adjustments, transfers, counts, suppliers, purchase orders, the parts panel on the job page and the notification links.
-- Nothing from 4a has run on the production server. The migrations (including the ledger triggers) have only run on local MySQL 9.6 and the test database. Production is MySQL 8.4. The Phase 3 triggers ran there without trouble.
+- The ledger triggers and the 4a migrations ran on production MySQL 8.4 without trouble. After the 2026-12-22 deploy `inventory:reconcile` passes there and the low-stock check is scheduled. Nobody has yet used the purchasing, repair-parts and low-stock screens with real data.
 - The low-stock sweep has never run through the real scheduler. The test checks that it is registered. The server's `/etc/cron.d/eanda` already runs `schedule:run`, so it should start on deploy.
 - Printed stock documents do not exist yet. Nothing in 4a prints.
 
