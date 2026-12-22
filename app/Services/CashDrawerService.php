@@ -36,6 +36,12 @@ class CashDrawerService
 
         try {
             return DB::transaction(function () use ($actor, $branch, $opening): CashDrawer {
+                // Two requests from the same cashier queue here. Without this they race into the unique index and deadlock.
+                User::withoutGlobalScopes()->whereKey($actor->id)->lockForUpdate()->value('id');
+                if ($this->openFor($actor, $branch->id) !== null) {
+                    throw ValidationException::withMessages(['opening_balance' => __('You already have an open drawer in this branch.')]);
+                }
+
                 $drawer = new CashDrawer;
                 $drawer->forceFill([
                     'organization_id' => $branch->organization_id,
