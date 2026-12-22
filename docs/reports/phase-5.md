@@ -1,6 +1,6 @@
 # Phase 5 report: dashboards, reports and exports
 
-Status: tasks 5.1 to 5.11 complete, and this report is 5.12. Not deployed yet.
+Status: tasks 5.1 to 5.11 complete, and this report is 5.12. Deployed to https://eanda.shop on 2026-12-22 (commit `18413dc`), followed by a clean start of the production data.
 
 ## Exit criterion
 
@@ -83,6 +83,12 @@ The roadmap asks for this Phase 5 result: "Dashboard numbers match report totals
 3. Production gets no demo trading. Instead, all demo data is removed from production except the product inventory and the super administrator account.
 4. Package advisories: update them now (done).
 
+## Production clean start
+
+After the deploy, at the owner's request, production was cleared of demo data. Kept: the business details, the three branches and their settings, roles, payment methods, expense categories, 34 products with their categories, the stock on hand with its two receipts, the open stock count, and the `superadmin` account. Removed: every other user, customers, devices, repair jobs and their history, the service and device catalogs, the one unedited demo product, notifications, sessions, the audit log and login history. Repair and customer numbering start again from 0001.
+
+The audit log, login history and repair history are protected by triggers that refuse deletes. The triggers were removed for the cleanup and put back from their saved definitions. All 10 are present and refuse changes again. The audit chain verifies and stock matches the ledger. A database dump from just before the cleanup is kept on the server.
+
 ## Next
 
-Deploy Phase 5 when you say so. Then Phase 6 (quality assurance).
+Phase 6 (quality assurance).
