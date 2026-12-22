@@ -29,6 +29,7 @@ use App\Http\Controllers\Pos\CashDrawerController;
 use App\Http\Controllers\Pos\PaymentController;
 use App\Http\Controllers\Pos\PosController;
 use App\Http\Controllers\Pos\TransactionController;
+use App\Http\Controllers\Pos\TransactionPrintController;
 use App\Http\Controllers\Purchasing\PurchaseOrderController;
 use App\Http\Controllers\Purchasing\SupplierController;
 use App\Http\Controllers\RepairController;
@@ -107,6 +108,8 @@ Route::middleware('auth')->group(function () {
     Route::middleware('can:transactions.view')->prefix('transactions')->name('transactions.')->group(function () {
         Route::get('/', [TransactionController::class, 'index'])->name('index');
         Route::get('{transaction}', [TransactionController::class, 'show'])->whereNumber('transaction')->name('show');
+        Route::get('{transaction}/print/{document}', [TransactionPrintController::class, 'show'])->whereNumber('transaction')->name('print');
+        Route::post('{transaction}/printed', [TransactionPrintController::class, 'printed'])->whereNumber('transaction')->name('printed');
         Route::post('{transaction}/payments', [PaymentController::class, 'store'])->middleware('can:payments.accept')->whereNumber('transaction')->name('payments.store');
     });
 

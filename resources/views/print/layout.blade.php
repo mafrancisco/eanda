@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>{{ $title }} {{ $data['tracking_number'] }}</title>
+    <title>{{ $title }} {{ $reference }}</title>
     <style>
         :root { --ink: #111; --muted: #555; }
         * { box-sizing: border-box; }
@@ -55,10 +55,10 @@
 <body>
     <nav class="toolbar" aria-label="Print options">
         @foreach (['58mm' => '58 mm', '80mm' => '80 mm', 'a4' => 'A4'] as $value => $label)
-            <a href="{{ route('repairs.print', [$repair, $document, 'size' => $value]) }}" class="{{ $size === $value ? 'active' : '' }}">{{ $label }}</a>
+            <a href="{{ $sizeUrls[$value] }}" class="{{ $size === $value ? 'active' : '' }}">{{ $label }}</a>
         @endforeach
         <button type="button" onclick="window.print()">Print</button>
-        <a href="{{ route('repairs.show', $repair) }}">Back to job</a>
+        <a href="{{ $backUrl }}">{{ $backLabel }}</a>
     </nav>
 
     <main class="sheet">
@@ -66,5 +66,6 @@
             @yield('content')
         </div>
     </main>
+    @stack('scripts')
 </body>
 </html>

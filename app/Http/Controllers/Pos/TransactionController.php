@@ -133,6 +133,8 @@ class TransactionController extends Controller
             'drawerOpen' => $this->drawers->openFor($user, $transaction->branch_id) !== null,
             'can' => [
                 'pos' => $user->can('pos.use'),
+                // The first print needs only transactions.view. Copies of a printed document need the reprint right.
+                'print' => $transaction->first_printed_at === null || $user->can('transactions.reprint'),
                 'pay' => $transaction->status !== Transaction::VOIDED && Money::of((string) $transaction->balance)->isPositive()
                     && $user->can('payments.accept') && $user->canAccessBranch($transaction->branch_id),
             ],

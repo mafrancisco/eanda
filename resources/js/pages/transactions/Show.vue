@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { Plus } from '@lucide/vue';
+import { Plus, Printer } from '@lucide/vue';
 import { computed } from 'vue';
 import DataTable from '@/components/app/DataTable.vue';
 import FormField from '@/components/app/FormField.vue';
@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { formatDateTime, formatMoney } from '@/lib/format';
 import { index as posIndex } from '@/routes/pos';
-import { index } from '@/routes/transactions';
+import { index, print } from '@/routes/transactions';
 import { store as storePayment } from '@/routes/transactions/payments';
 
 type Status = 'open' | 'completed' | 'voided';
@@ -80,7 +80,7 @@ const props = defineProps<{
         requires_reference: boolean;
     }[];
     drawerOpen: boolean;
-    can: { pos: boolean; pay: boolean };
+    can: { pos: boolean; pay: boolean; print: boolean };
 }>();
 
 defineOptions({
@@ -141,10 +141,40 @@ const columns = [
             :title="transaction.transaction_number"
             :description="`${statusLabel[transaction.status]} · ${transaction.branch} · ${formatDateTime(transaction.at)}`"
         >
-            <template v-if="can.pos" #actions>
-                <Button variant="outline" as-child
-                    ><Link :href="posIndex()"><Plus /> New sale</Link></Button
-                >
+            <template #actions>
+                <div class="flex flex-wrap gap-2">
+                    <Button v-if="can.print" variant="outline" as-child>
+                        <a
+                            :href="
+                                print.url({
+                                    transaction: transaction.id,
+                                    document: 'receipt',
+                                })
+                            "
+                            target="_blank"
+                            rel="noopener"
+                            ><Printer /> Receipt</a
+                        >
+                    </Button>
+                    <Button v-if="can.print" variant="outline" as-child>
+                        <a
+                            :href="
+                                print.url({
+                                    transaction: transaction.id,
+                                    document: 'invoice',
+                                })
+                            "
+                            target="_blank"
+                            rel="noopener"
+                            ><Printer /> Invoice</a
+                        >
+                    </Button>
+                    <Button v-if="can.pos" variant="outline" as-child
+                        ><Link :href="posIndex()"
+                            ><Plus /> New sale</Link
+                        ></Button
+                    >
+                </div>
             </template>
         </PageHeader>
 

@@ -30,6 +30,10 @@ class RepairPrintController extends Controller
             'document' => $document,
             'size' => $size,
             'title' => $document === 'service-order' ? 'Service order' : 'Claim stub',
+            'reference' => $repair->tracking_number,
+            'sizeUrls' => array_combine(self::SIZES, array_map(fn (string $s) => route('repairs.print', [$repair, $document, 'size' => $s]), self::SIZES)),
+            'backUrl' => route('repairs.show', $repair),
+            'backLabel' => 'Back to job',
             'data' => RepairPrintData::for($repair),
         ]);
     }
