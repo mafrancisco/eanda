@@ -44,24 +44,28 @@ const has = (key: string): boolean => props.use.includes(key);
 
 <template>
     <div
-        class="flex flex-col gap-2 rounded-xl border bg-card p-3 lg:flex-row lg:flex-wrap lg:items-center"
+        class="grid grid-cols-2 gap-2 rounded-xl border bg-card p-3 lg:flex lg:flex-row lg:flex-wrap lg:items-center"
     >
         <template v-if="has('dates')">
-            <label class="flex items-center gap-2 text-sm">
+            <label
+                class="col-span-2 flex min-w-0 items-center gap-2 text-sm sm:col-span-1"
+            >
                 <span class="text-muted-foreground">From</span>
                 <Input
                     v-model="filters.from"
                     type="date"
-                    class="w-40"
+                    class="w-full min-w-0 lg:w-40"
                     aria-label="From date"
                 />
             </label>
-            <label class="flex items-center gap-2 text-sm">
+            <label
+                class="col-span-2 flex min-w-0 items-center gap-2 text-sm sm:col-span-1"
+            >
                 <span class="text-muted-foreground">to</span>
                 <Input
                     v-model="filters.to"
                     type="date"
-                    class="w-40"
+                    class="w-full min-w-0 lg:w-40"
                     aria-label="To date"
                 />
             </label>
@@ -106,7 +110,11 @@ const has = (key: string): boolean => props.use.includes(key);
             :options="options.statuses"
             aria-label="Repair status"
         />
-        <Button variant="ghost" size="sm" class="lg:ml-auto" @click="clear"
+        <Button
+            variant="ghost"
+            size="sm"
+            class="col-span-2 lg:ml-auto"
+            @click="clear"
             ><RotateCcw /> Clear filters</Button
         >
     </div>

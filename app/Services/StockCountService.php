@@ -10,6 +10,7 @@ use App\Models\StockCount;
 use App\Models\StockCountItem;
 use App\Models\User;
 use App\Support\MovingAverage;
+use App\Support\Mutex;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -36,8 +37,8 @@ class StockCountService
         abort_unless($actor->can('inventory.count') && $actor->canAccessBranch($branch), 403);
 
         return DB::transaction(function () use ($actor, $branch, $categoryId, $notes): StockCount {
-            // One count at a time per branch. Locking the branch row keeps two requests from both passing the check.
-            Branch::query()->withoutGlobalScopes()->whereKey($branch->id)->lockForUpdate()->firstOrFail();
+            // One count at a time per branch. The lock keeps two requests from both passing the check.
+            Mutex::lock("stock-count:branch:{$branch->id}");
 
             if (StockCount::query()->withoutGlobalScopes()->where('branch_id', $branch->id)->whereIn('status', StockCount::OPEN)->exists()) {
                 throw ValidationException::withMessages(['branch_id' => __('This branch already has a count in progress. Finish or cancel it first.')]);

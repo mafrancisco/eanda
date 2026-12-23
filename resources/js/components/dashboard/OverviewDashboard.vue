@@ -159,13 +159,13 @@ const openBranch = (id: number) =>
         />
 
         <!-- KPI cards -->
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
             <component
                 :is="k.report && can.reports ? Link : 'div'"
                 v-for="k in kpis"
                 :key="k.key"
                 :href="k.report ? reportLink(k.report) : undefined"
-                class="group relative overflow-hidden rounded-2xl border bg-card p-4 transition-colors"
+                class="group relative overflow-hidden rounded-2xl border bg-card p-3 transition-colors sm:p-4"
                 :class="
                     k.report && can.reports
                         ? 'hover:border-foreground/20 hover:bg-muted/30'
@@ -176,7 +176,7 @@ const openBranch = (id: number) =>
                     {{ k.label }}
                 </p>
                 <p
-                    class="mt-2 text-2xl font-semibold tracking-tight tabular-nums"
+                    class="mt-2 text-lg font-semibold tracking-tight break-words tabular-nums sm:text-2xl"
                 >
                     {{
                         k.type === 'money'

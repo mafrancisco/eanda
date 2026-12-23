@@ -87,7 +87,7 @@
         .big-total { font-size: 1.15em; margin-top: 2px; }
         .item .muted { font-size: .85em; }
     </style>
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             // The first real print is the original. Anything printed after that is a reprint, here or on a later visit.
             var printedBefore = @json($data['printed_before']);

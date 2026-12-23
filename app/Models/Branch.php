@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToOrganization;
+use App\Support\Mutex;
 use Database\Factories\BranchFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -27,6 +28,12 @@ class Branch extends Model
 {
     /** @use HasFactory<BranchFactory> */
     use Auditable, BelongsToOrganization, HasFactory, SoftDeletes;
+
+    protected static function booted(): void
+    {
+        // The lock rows this branch needs exist from the start, so taking them never has to create one under load.
+        static::created(fn (self $model) => Mutex::prepare(...Mutex::names('branch', $model->id)));
+    }
 
     protected $fillable = [
         'code', 'name', 'address', 'phone', 'email', 'manager_id', 'operating_hours', 'is_active',

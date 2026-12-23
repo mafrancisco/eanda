@@ -47,6 +47,10 @@ const props = defineProps<{
     can: { export: boolean };
 }>();
 
+// Dates and period labels read badly when they wrap on a phone.
+const keepOnOneLine = (c: { key: string; type: string }): boolean =>
+    c.type === 'date' || c.type === 'datetime' || c.key === 'period';
+
 defineOptions({
     layout: {
         breadcrumbs: [{ title: 'Reports', href: index() }],
@@ -158,7 +162,9 @@ const hasTotals = () => Object.keys(props.totals).length > 0;
                                 :class="
                                     isNumeric(c)
                                         ? 'text-right whitespace-nowrap tabular-nums'
-                                        : ''
+                                        : keepOnOneLine(c)
+                                          ? 'whitespace-nowrap'
+                                          : ''
                                 "
                             >
                                 {{ formatCell(c, row[c.key]) }}

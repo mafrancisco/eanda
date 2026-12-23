@@ -50,7 +50,7 @@
 <body>
     @unless ($pdf)
         <nav class="toolbar" aria-label="Print options">
-            <button type="button" onclick="window.print()">Print</button>
+            <button type="button" data-print>Print</button>
             <a href="{{ $backUrl }}">Back to the report</a>
         </nav>
     @endunless
@@ -126,5 +126,9 @@
             <div class="notes">{{ $note }}</div>
         @endforeach
     </div>
+    {{-- No inline handlers: the Content-Security-Policy only runs scripts that carry the page's nonce. --}}
+    <script nonce="{{ Vite::cspNonce() }}">
+        document.querySelectorAll('[data-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
+    </script>
 </body>
 </html>

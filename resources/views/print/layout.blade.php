@@ -8,6 +8,8 @@
     <style>
         :root { --ink: #111; --muted: #555; }
         * { box-sizing: border-box; }
+        /* A class that sets display must not undo the hidden attribute (the REPRINT mark relies on it). */
+        [hidden] { display: none !important; }
         body { margin: 0; background: #e5e7eb; color: var(--ink); font-family: "Helvetica Neue", Arial, sans-serif; line-height: 1.35; }
         .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; padding: 12px; background: #fff; border-bottom: 1px solid #d1d5db; font-size: 14px; }
         .toolbar a, .toolbar button { padding: 6px 12px; border: 1px solid #9ca3af; border-radius: 6px; background: #fff; color: inherit; text-decoration: none; cursor: pointer; font: inherit; }
@@ -57,7 +59,7 @@
         @foreach (['58mm' => '58 mm', '80mm' => '80 mm', 'a4' => 'A4'] as $value => $label)
             <a href="{{ $sizeUrls[$value] }}" class="{{ $size === $value ? 'active' : '' }}">{{ $label }}</a>
         @endforeach
-        <button type="button" onclick="window.print()">Print</button>
+        <button type="button" data-print>Print</button>
         <a href="{{ $backUrl }}">{{ $backLabel }}</a>
     </nav>
 
@@ -67,5 +69,9 @@
         </div>
     </main>
     @stack('scripts')
+    {{-- No inline handlers: the Content-Security-Policy only runs scripts that carry the page's nonce. --}}
+    <script nonce="{{ Vite::cspNonce() }}">
+        document.querySelectorAll('[data-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
+    </script>
 </body>
 </html>

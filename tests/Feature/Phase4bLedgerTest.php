@@ -8,7 +8,6 @@
 
 use App\Enums\MovementType;
 use App\Models\Branch;
-use App\Models\CashDrawer;
 use App\Models\Customer;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
@@ -22,7 +21,6 @@ use App\Services\CashDrawerService;
 use App\Services\InventoryService;
 use App\Services\RepairBilling;
 use App\Support\Money;
-use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     $this->s = scenario();
@@ -33,43 +31,6 @@ beforeEach(function () {
     app(InventoryService::class)->move($this->s->managerA, $this->s->a, $this->product, MovementType::PurchaseReceipt, 50, $this->s->a, '100.00');
     $this->drawers = app(CashDrawerService::class);
 });
-
-/** Every number a transaction keeps must agree with the rows behind it. */
-function expectMoneyToAddUp(): void
-{
-    foreach (Transaction::withoutGlobalScopes()->get() as $t) {
-        $paid = Money::of((string) DB::table('payments')->where('transaction_id', $t->id)->sum('amount'));
-        $refunded = Money::of((string) DB::table('refunds')->where('transaction_id', $t->id)->sum('amount'));
-        $returned = Money::of((string) DB::table('refund_items')->join('refunds', 'refunds.id', '=', 'refund_items.refund_id')->where('refunds.transaction_id', $t->id)->sum('refund_items.amount'));
-
-        expect($t->amount_paid)->toBe((string) $paid, "{$t->transaction_number} amount_paid")
-            ->and($t->refunded_total)->toBe((string) $refunded, "{$t->transaction_number} refunded_total")
-            ->and($t->returned_total)->toBe((string) $returned, "{$t->transaction_number} returned_total")
-            ->and(Money::of((string) $t->amount_paid)->compare((string) $t->refunded_total))->toBeGreaterThanOrEqual(0)
-            ->and($t->balance)->toBe($t->status === 'voided' ? '0.00' : (string) $t->owing(), "{$t->transaction_number} balance");
-
-        // Lines add up to the total, and the total to what the cashier was shown.
-        if ($t->status !== 'open') {
-            $lines = Money::of((string) DB::table('transaction_items')->where('transaction_id', $t->id)->sum('line_total'));
-            expect((string) $lines)->toBe($t->grand_total, "{$t->transaction_number} lines");
-        }
-    }
-
-    // A drawer holds exactly what its ledger says: cash in, less cash out.
-    $service = app(CashDrawerService::class);
-    foreach (CashDrawer::withoutGlobalScopes()->get() as $d) {
-        $cashIn = Money::of((string) DB::table('payments')->where('cash_drawer_id', $d->id)->sum('amount'));
-        $cashRefunds = Money::of((string) DB::table('refunds')->where('cash_drawer_id', $d->id)->sum('amount'));
-        $cashExpenses = Money::of((string) DB::table('expenses')->where('cash_drawer_id', $d->id)->sum('amount'));
-        $manual = Money::of((string) DB::table('cash_movements')->where('cash_drawer_id', $d->id)->whereIn('type', ['cash_in', 'adjustment'])->sum('amount'))
-            ->sub((string) DB::table('cash_movements')->where('cash_drawer_id', $d->id)->where('type', 'cash_out')->sum('amount'));
-        // A voided expense keeps its original cash-out line and adds an adjustment putting the money back.
-        $expected = Money::of((string) $d->opening_balance)->add($cashIn)->sub($cashRefunds)->sub($cashExpenses)->add($manual);
-        expect((string) $service->expected($d))->toBe((string) $expected, "drawer {$d->id}");
-    }
-
-    test()->artisan('inventory:reconcile')->assertSuccessful();
-}
 
 it('keeps every transaction and drawer consistent through a busy day', function () {
     $drawer = $this->drawers->open($this->s->cashierA, $this->s->a, '1000.00');

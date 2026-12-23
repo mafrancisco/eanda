@@ -17,6 +17,7 @@ use Carbon\Carbon;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 
 it('seeds a complete, consistent demo shop through the real actions', function () {
     $this->seed(DatabaseSeeder::class);
@@ -123,6 +124,10 @@ it('seeds a complete, consistent demo shop through the real actions', function (
         ->and(DB::table('inventory_stocks')->where('quantity_on_hand', 0)->count())->toBeGreaterThan(0);
     $this->artisan('inventory:reconcile')->assertSuccessful();
 
+    // Phase 6 (6.2): every money record agrees on three months of trading.
+    $this->artisan('cash:reconcile-check')->assertSuccessful();
+    expectMoneyToAddUp();
+
     // Phase 5 exit criterion: on the seeded shop, every dashboard card equals the report it links to.
     $owner = User::query()->where('username', 'owner')->firstOrFail();
     $today = now('Asia/Manila')->toDateString();
@@ -141,4 +146,38 @@ it('seeds a complete, consistent demo shop through the real actions', function (
         ->and($cards['completed_repairs'])->toBe($report('repairs-completed')['rows']['total'])
         ->and(bccomp((string) $cards['sales_month'], '0', 2))->toBe(1)
         ->and(bccomp((string) $cards['outstanding'], '0', 2))->toBe(1);
+});
+
+it('opens every page without a server error, as every role, on the seeded shop', function () {
+    // Phase 6 (6.1). Every GET route, with records from Manila where the route takes one.
+    $this->seed(DatabaseSeeder::class);
+    $branch = Branch::query()->where('code', 'MNL')->firstOrFail();
+    $first = fn (string $table, array $where = []) => DB::table($table)->where($where)->orderBy('id')->value('id');
+    $records = [
+        'branch' => $branch->id, 'repair' => $first('repair_jobs', ['branch_id' => $branch->id]), 'transaction' => $first('transactions', ['branch_id' => $branch->id]),
+        'drawer' => $first('cash_drawers', ['branch_id' => $branch->id]), 'expense' => $first('expenses', ['branch_id' => $branch->id]),
+        'order' => $first('purchase_orders', ['branch_id' => $branch->id]), 'receipt' => $first('purchase_receipts', ['branch_id' => $branch->id]),
+        'transfer' => $first('inventory_transfers'), 'warranty' => $first('repair_warranties', ['branch_id' => $branch->id]),
+        'customer' => $first('customers'), 'product' => $first('products'), 'service' => $first('services'), 'supplier' => $first('suppliers'),
+        'package' => $first('service_packages'), 'user' => $first('users'), 'role' => $first('roles'),
+        'document' => 'service-order', 'group' => 'business', 'key' => 'daily-sales', 'format' => 'xlsx', 'size' => '80mm',
+    ];
+    $routes = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => in_array('GET', $r->methods(), true)
+        && $r->getName() !== null && ! str_starts_with($r->uri(), '_') && ! in_array($r->getName(), ['logout', 'storage.local'], true)
+        && array_diff($r->parameterNames(), array_keys($records)) === [] && collect($r->gatherMiddleware())->contains('auth'));
+    expect($routes->count())->toBeGreaterThan(70);
+
+    $errors = [];
+    foreach (['superadmin', 'owner', 'manager.mnl', 'cashier.mnl', 'tech.mnl', 'inventory.mnl'] as $username) {
+        $user = User::query()->where('username', $username)->firstOrFail();
+        foreach ($routes as $route) {
+            $params = collect($route->parameterNames())->mapWithKeys(fn ($p) => [$p => $route->getName() === 'transactions.print' && $p === 'document' ? 'receipt' : $records[$p]])->all();
+            $status = $this->actingAs($user)->get(route($route->getName(), $params))->getStatusCode();
+            if ($status >= 500) {
+                $errors[] = "{$route->getName()} answered {$status} to {$username}";
+            }
+        }
+    }
+
+    expect($errors)->toBe([]);
 });

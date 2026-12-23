@@ -42,7 +42,9 @@ it('prints a receipt with the sale, the payment and the change', function () {
         ->toContain('₱500.00')->toContain('Cash handed over')->toContain('₱600.00')->toContain('Change')->toContain('₱100.00')->toContain('FixPoint')
         ->toContain('<svg')->not->toContain('VOIDED')->not->toContain('Amount due');
     // The REPRINT mark is there for the page to reveal, but hidden on a first look.
-    expect($html)->toMatch('/id="reprint-mark"[^>]*hidden/');
+    expect($html)->toMatch('/id="reprint-mark"[^>]*hidden/')
+        // The mark has a class that sets display, so the page must keep hidden elements hidden (found in the Phase 6 screenshots).
+        ->and($html)->toContain('[hidden] { display: none !important; }');
 });
 
 it('prints an invoice on A4 with the customer and the amount still due', function () {

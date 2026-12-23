@@ -139,6 +139,10 @@ class DemoOperationsSeeder extends Seeder
             }
         }
 
+        // One customer always leaves a balance on the last working day before today, so outstanding balances never come out empty.
+        $lastDay = $this->date(self::DAYS - 1)->isSunday() ? self::DAYS - 2 : self::DAYS - 1;
+        $this->at($lastDay, '11:40', fn () => $this->sale('QC', 'QC:on-account', true, true, false));
+
         if ($standalone) {
             $this->timeline->run();
             Auth::guard()->forgetUser();

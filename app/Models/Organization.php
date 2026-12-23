@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\Mutex;
 use Database\Factories\OrganizationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -35,6 +36,7 @@ class Organization extends Model
     {
         // A new organization starts with the standard payment methods and expense categories.
         static::created(function (self $organization): void {
+            Mutex::prepare(...Mutex::names('organization', $organization->id));
             $now = now();
             DB::table('payment_methods')->insert(array_map(
                 fn (array $m) => [...$m, 'organization_id' => $organization->id, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now],

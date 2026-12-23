@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Branch;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\Mutex;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -39,7 +40,7 @@ class AuditLogger
 
         return DB::transaction(function () use ($event, $auditable, $old, $new, $reason, $branchId, $organizationId, $actor) {
             // Serialize writers per organization so the chain has no forks.
-            Organization::withoutGlobalScopes()->whereKey($organizationId)->lockForUpdate()->value('id');
+            Mutex::lock("audit:organization:{$organizationId}");
 
             $prevHash = AuditLog::withoutGlobalScopes()
                 ->where('organization_id', $organizationId)

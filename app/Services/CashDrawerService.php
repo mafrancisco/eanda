@@ -7,6 +7,7 @@ use App\Models\CashDrawer;
 use App\Models\CashMovement;
 use App\Models\User;
 use App\Support\Money;
+use App\Support\Mutex;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -37,7 +38,7 @@ class CashDrawerService
         try {
             return DB::transaction(function () use ($actor, $branch, $opening): CashDrawer {
                 // Two requests from the same cashier queue here. Without this they race into the unique index and deadlock.
-                User::withoutGlobalScopes()->whereKey($actor->id)->lockForUpdate()->value('id');
+                Mutex::lock("drawer-open:user:{$actor->id}");
                 if ($this->openFor($actor, $branch->id) !== null) {
                     throw ValidationException::withMessages(['opening_balance' => __('You already have an open drawer in this branch.')]);
                 }

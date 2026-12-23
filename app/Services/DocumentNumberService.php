@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\DocumentType;
 use App\Models\Branch;
+use App\Support\Mutex;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -40,14 +41,11 @@ class DocumentNumberService
                 'period_key' => $period,
             ];
 
-            // Lock the parent row first. This serializes numbering per branch (or per
+            // Take the numbering lock first. This serializes numbering per branch (or per
             // organization) and avoids gap-lock deadlocks when the first row of a
             // new period is created by two requests at once. MySQL unique indexes
             // also ignore NULL branch ids, so organization-wide sequences need it.
-            DB::table($branchId === null ? 'organizations' : 'branches')
-                ->where('id', $branchId ?? $organizationId)
-                ->lockForUpdate()
-                ->first();
+            Mutex::lock($branchId === null ? "numbers:organization:{$organizationId}" : "numbers:branch:{$branchId}");
 
             $row = DB::table('document_sequences')->where($key)->lockForUpdate()->first();
 

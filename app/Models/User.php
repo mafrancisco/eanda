@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\RoleName;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\BelongsToOrganization;
+use App\Support\Mutex;
 use App\Support\Permissions;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -41,6 +42,12 @@ class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use Auditable, BelongsToOrganization, HasApiTokens, HasFactory, HasRoles, Notifiable, SoftDeletes, TwoFactorAuthenticatable;
+
+    protected static function booted(): void
+    {
+        // The lock rows this user needs exist from the start, so taking them never has to create one under load.
+        static::created(fn (self $model) => Mutex::prepare(...Mutex::names('user', $model->id)));
+    }
 
     protected $fillable = ['name', 'username', 'email', 'phone', 'password', 'is_active', 'must_change_password', 'default_branch_id'];
 

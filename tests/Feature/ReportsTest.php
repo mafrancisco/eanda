@@ -12,24 +12,19 @@ use App\Models\Branch;
 use App\Models\CashDrawer;
 use App\Models\Customer;
 use App\Models\Organization;
-use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\RepairJob;
 use App\Models\Service;
-use App\Models\Transaction;
 use App\Models\User;
 use App\Notifications\ReportReadyNotification;
 use App\Reports\ReportFilters;
 use App\Reports\ReportRegistry;
 use App\Reports\ReportRunner;
 use App\Services\BranchContext;
-use App\Services\CashDrawerService;
 use App\Services\InventoryService;
-use App\Services\TransactionService;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -49,29 +44,6 @@ beforeEach(function () {
         app(InventoryService::class)->move($this->s->owner, $branch, $this->product, MovementType::PurchaseReceipt, $quantity, $branch, '100.00');
     }
 });
-
-/**
- * Rings up a sale the way the till does, opening the cashier's drawer first if needed.
- *
- * @param  list<array<string, mixed>>  $items
- */
-function ringUp(User $cashier, Branch $branch, array $items, ?string $pay = null, ?int $customerId = null): Transaction
-{
-    Auth::guard()->setUser($cashier);
-    $drawers = app(CashDrawerService::class);
-    $drawers->openFor($cashier, $branch->id) ?? $drawers->open($cashier, $branch, '1000.00');
-
-    $service = app(TransactionService::class);
-    $cart = ['branch_id' => $branch->id, 'items' => $items, 'customer_id' => $customerId];
-    $total = (string) $service->quote($cashier, $branch, $cart)['grand_total'];
-    $cash = PaymentMethod::withoutGlobalScopes()->where('organization_id', $branch->organization_id)->where('code', 'cash')->firstOrFail();
-    $cart['payments'] = [['payment_method_id' => $cash->id, 'amount' => $pay ?? $total, 'tendered' => $pay ?? $total]];
-
-    $sale = $service->checkout($cashier, $branch, $cart);
-    Auth::guard()->forgetUser();
-
-    return $sale;
-}
 
 /** The props of an Inertia page response. */
 function pageProps(TestResponse $response): array
