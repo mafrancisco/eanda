@@ -124,6 +124,28 @@ it('seeds a complete, consistent demo shop through the real actions', function (
         ->and(DB::table('inventory_stocks')->where('quantity_on_hand', 0)->count())->toBeGreaterThan(0);
     $this->artisan('inventory:reconcile')->assertSuccessful();
 
+    // Phase 6 (6.6): inventory accuracy beyond the replay in inventory:reconcile.
+    // Every movement points at a document that exists.
+    foreach (DB::table('inventory_movements')->distinct()->pluck('reference_type') as $type) {
+        $table = (new $type)->getTable();
+        $missing = DB::table('inventory_movements as m')->where('m.reference_type', $type)
+            ->leftJoin("{$table} as r", 'r.id', '=', 'm.reference_id')->whereNull('r.id')->count();
+        expect($missing)->toBe(0, "movements pointing at missing {$type} rows");
+    }
+    // A stock row is worth what its ledger says, within a cent per movement of rounding.
+    $values = DB::table('inventory_stocks as s')
+        ->joinSub(DB::table('inventory_movements')->groupBy('branch_id', 'product_id')->selectRaw('branch_id, product_id, SUM(total_cost) AS cost, COUNT(*) AS n'), 'm', fn ($j) => $j->on('m.branch_id', '=', 's.branch_id')->on('m.product_id', '=', 's.product_id'))
+        ->get(['s.quantity_on_hand', 's.average_cost', 'm.cost', 'm.n']);
+    expect($values)->not->toBeEmpty();
+    foreach ($values as $v) {
+        $diff = abs((float) bcsub(bcmul((string) $v->quantity_on_hand, (string) $v->average_cost, 4), (string) $v->cost, 4));
+        expect($diff)->toBeLessThanOrEqual(0.01 * $v->n + 0.01);
+    }
+    // Each sold line took exactly its quantity out of stock, at the cost the ledger recorded.
+    $lines = DB::table('transaction_items as i')->join('inventory_movements as m', 'm.id', '=', 'i.inventory_movement_id')
+        ->where(fn ($q) => $q->whereRaw('m.quantity <> -i.quantity')->orWhereRaw('m.unit_cost <> i.unit_cost'))->count();
+    expect($lines)->toBe(0)->and(DB::table('transaction_items')->whereNotNull('inventory_movement_id')->count())->toBeGreaterThan(1000);
+
     // Phase 6 (6.2): every money record agrees on three months of trading.
     $this->artisan('cash:reconcile-check')->assertSuccessful();
     expectMoneyToAddUp();

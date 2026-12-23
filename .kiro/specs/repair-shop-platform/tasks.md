@@ -104,16 +104,16 @@ Legend: `[ ]` open, `[x]` done. Requirement IDs refer to `requirements.md`. Each
 
 ## Phase 6: Quality assurance
 
-- [ ] 6.1 Functional test sweep of all modules
-- [ ] 6.2 Database integrity tests and reconcile commands on seeded data
-- [ ] 6.3 Role and permission matrix test (generated from docs/03)
-- [ ] 6.4 Cross-branch isolation suite over every route
-- [ ] 6.5 Transaction integrity and concurrency tests
-- [ ] 6.6 Inventory accuracy audit
-- [ ] 6.7 Security review (OWASP ASVS checklist, throttling, uploads, headers, injection probes)
-- [ ] 6.8 Responsive, dark mode and print testing
-- [ ] 6.9 Performance check with large data volume
-- [ ] 6.10 Phase 6 report
+- [x] 6.1 Functional test sweep of all modules
+- [x] 6.2 Database integrity tests and reconcile commands on seeded data
+- [x] 6.3 Role and permission matrix test (generated from docs/03)
+- [x] 6.4 Cross-branch isolation suite over every route
+- [x] 6.5 Transaction integrity and concurrency tests
+- [x] 6.6 Inventory accuracy audit
+- [x] 6.7 Security review (OWASP ASVS checklist, throttling, uploads, headers, injection probes)
+- [x] 6.8 Responsive, dark mode and print testing
+- [x] 6.9 Performance check with large data volume
+- [x] 6.10 Phase 6 report
 
 ## Phase 7: Deployment
 

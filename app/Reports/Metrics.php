@@ -22,10 +22,17 @@ use Illuminate\Support\Facades\DB;
  */
 final class Metrics
 {
+    /** Index names the queries below rely on (see the migrations for transactions). */
+    public const DATE_INDEX = 'transactions_organization_id_branch_id_transacted_at_index';
+
+    public const BALANCE_INDEX = 'transactions_org_branch_balance_index';
+
     /** Completed sales in the range, with every other filter applied. */
     public static function salesQuery(ReportFilters $f, string $alias = 't'): Builder
     {
-        $q = $f->scope(DB::table("transactions as {$alias}"), $alias, 'transacted_at')->where("{$alias}.status", Transaction::COMPLETED);
+        // MySQL prefers the unique (organization_id, transaction_number) index here and reads every transaction the
+        // business has. The date index reads only the range: about 4 times faster for a month, far more for a day.
+        $q = $f->scope(DB::table("transactions as {$alias}")->forceIndex(self::DATE_INDEX), $alias, 'transacted_at')->where("{$alias}.status", Transaction::COMPLETED);
 
         return $q
             ->when($f->type, fn (Builder $q, string $type) => $q->where("{$alias}.type", $type))
@@ -158,7 +165,7 @@ final class Metrics
     /** What is still owed today on transactions that are not voided. */
     public static function outstanding(ReportFilters $f): string
     {
-        $sum = DB::table('transactions as t')->where('t.organization_id', $f->organizationId)->whereIn('t.branch_id', $f->branchIds)
+        $sum = DB::table('transactions as t')->forceIndex(self::BALANCE_INDEX)->where('t.organization_id', $f->organizationId)->whereIn('t.branch_id', $f->branchIds)
             ->where('t.status', '!=', Transaction::VOIDED)->where('t.balance', '>', 0)
             ->when($f->staffId, fn (Builder $q, int $id) => $q->where('t.cashier_id', $id))
             ->when($f->type, fn (Builder $q, string $type) => $q->where('t.type', $type))

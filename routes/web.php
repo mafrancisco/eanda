@@ -133,7 +133,7 @@ Route::middleware('auth')->group(function () {
         // Each report checks its own permission. An unknown key is a 404.
         Route::get('{key}', [ReportController::class, 'show'])->where('key', '[a-z-]+')->name('show');
         Route::get('{key}/print', [ReportController::class, 'print'])->where('key', '[a-z-]+')->name('print');
-        Route::get('{key}/export/{format}', [ReportController::class, 'export'])->where('key', '[a-z-]+')->whereIn('format', ['xlsx', 'pdf'])->name('export');
+        Route::get('{key}/export/{format}', [ReportController::class, 'export'])->where('key', '[a-z-]+')->whereIn('format', ['xlsx', 'pdf'])->middleware('throttle:20,1')->name('export');
     });
     Route::get('balances', [TransactionController::class, 'balances'])->middleware('can:transactions.view')->name('balances.index');
     Route::middleware('can:transactions.view')->prefix('transactions')->name('transactions.')->group(function () {

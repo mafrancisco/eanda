@@ -5,6 +5,7 @@ namespace App\Reports\Financial;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Reports\Column;
+use App\Reports\Metrics;
 use App\Reports\Report;
 use App\Reports\ReportFilters;
 use Illuminate\Database\Query\Builder;
@@ -56,7 +57,7 @@ class OutstandingBalancesReport extends Report
 
     public function source(ReportFilters $f, User $user): Builder
     {
-        return DB::table('transactions as t')
+        return DB::table('transactions as t')->forceIndex(Metrics::BALANCE_INDEX)
             ->leftJoin('customers as c', 'c.id', '=', 't.customer_id')->join('branches as b', 'b.id', '=', 't.branch_id')
             ->where('t.organization_id', $f->organizationId)->whereIn('t.branch_id', $f->branchIds)
             ->where('t.status', '!=', Transaction::VOIDED)->where('t.balance', '>', 0)
