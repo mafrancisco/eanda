@@ -26,7 +26,8 @@ const hover = ref<number | null>(null);
 
 const max = computed(() => {
     const top = Math.max(0, ...props.series.flatMap((s) => s.values));
-    if (top <= 0) return 1;
+    // With nothing to show, a round scale reads better than ticks rounded to 1.
+    if (top <= 0) return 1000;
     // Round the top of the axis up to a friendly number.
     const step = 10 ** Math.floor(Math.log10(top));
     return Math.ceil(top / step) * step;

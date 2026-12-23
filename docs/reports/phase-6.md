@@ -1,6 +1,6 @@
 # Phase 6 report: quality assurance
 
-Status: tasks 6.1 to 6.9 complete, and this report is 6.10. Not deployed yet.
+Status: tasks 6.1 to 6.9 complete, and this report is 6.10. Deployed to https://eanda.shop on 2026-12-23. After the deploy: both migrations ran, the 9 lock rows exist, all 10 triggers are present, `cash:reconcile-check`, `inventory:reconcile` and `audit:verify` pass, the Content-Security-Policy header is sent, and 20 signed-in views in headless Chrome showed no script errors or policy violations. The empty-chart scale (ticks read ₱1) was fixed in the same deploy.
 
 ## Exit criterion
 
